@@ -2,3 +2,9 @@
 .obsidian/
 code_v2025-10-27/
 Ultimate AWS Certified Solutions Architect Associate 2026/
+
+# revision site
+site/node_modules/
+site/dist/
+site/vendor-icons/
+site/.env*.local
