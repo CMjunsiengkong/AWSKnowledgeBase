@@ -2,9 +2,28 @@
 course: Ultimate AWS Certified Solutions Architect Associate 2026
 service: VPC
 version: C (by service)
-source_chapters: [27 (lectures 01-18 and 36)]
-related: [EC2, ELB, ASG, Route 53, IAM, VPC Connectivity, "VPC Monitoring, IPv6 & Network Firewall"]
-tags: [aws, saa-c03, vpc, cidr, subnet, route-table, internet-gateway, nat-gateway, nacl, security-groups, bastion-host]
+source_chapters:
+  - 27 (lectures 01-18 and 36)
+related:
+  - EC2
+  - ELB
+  - ASG
+  - Route 53
+  - IAM
+  - VPC Connectivity
+  - VPC Monitoring, IPv6 & Network Firewall
+tags:
+  - aws
+  - saa-c03
+  - vpc
+  - cidr
+  - subnet
+  - route-table
+  - internet-gateway
+  - nat-gateway
+  - nacl
+  - security-groups
+  - bastion-host
 ---
 
 # Amazon VPC (Virtual Private Cloud)

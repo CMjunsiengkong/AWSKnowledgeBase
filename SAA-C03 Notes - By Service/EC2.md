@@ -135,12 +135,12 @@ flowchart LR
 (src: 06/03-EC2 Placement Groups, 06/04 settings only)
 You influence how instances are placed on AWS hardware (no direct hardware access).
 
-| Strategy | Layout | Pros | Cons / limits | Use cases |
-|---|---|---|---|---|
-| **Cluster** | same rack/low-latency hardware, **single AZ** | ~**10 Gbps** between instances (enhanced networking), low latency, high throughput | AZ failure = all fail | big data jobs needing speed; tight-coupled low-latency apps |
-| **Spread** | each instance on **distinct hardware**, can span **multiple AZs** | minimal correlated failure | **max 7 running instances per AZ per group** | critical applications needing isolation |
-| **Partition** | instances in **partitions = separate racks**; up to **7 partitions per AZ**, multi-AZ | hundreds of instances; failure isolated per partition; partition info via metadata | app must be partition-aware | HDFS, HBase, Cassandra, Kafka |
-| **Precision time** | hardware with direct high-precision time sources (Amazon Time Sync, PTP hardware clock, packet timestamping) | very accurate clocks | specialized | distributed DBs, financial timestamping, event ordering |
+| Strategy           | Layout                                                                                                       | Pros                                                                               | Cons / limits                                | Use cases                                                   |
+| ------------------ | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------- |
+| **Cluster**        | same rack/low-latency hardware, **single AZ**                                                                | ~**10 Gbps** between instances (enhanced networking), low latency, high throughput | AZ failure = all fail                        | big data jobs needing speed; tight-coupled low-latency apps |
+| **Spread**         | each instance on **distinct hardware**, can span **multiple AZs**                                            | minimal correlated failure                                                         | **max 7 running instances per AZ per group** | critical applications needing isolation                     |
+| **Partition**      | instances in **partitions = separate racks**; up to **7 partitions per AZ**, multi-AZ                        | hundreds of instances; failure isolated per partition; partition info via metadata | app must be partition-aware                  | HDFS, HBase, Cassandra, Kafka                               |
+| **Precision time** | hardware with direct high-precision time sources (Amazon Time Sync, PTP hardware clock, packet timestamping) | very accurate clocks                                                               | specialized                                  | distributed DBs, financial timestamping, event ordering     |
 
 ```mermaid
 flowchart TB
@@ -190,16 +190,16 @@ flowchart TB
 ## 12. Purchasing options
 (src: 05/14-EC2 Instance Purchasing Options)
 
-| Option | Commitment | Discount | Key facts | Best for |
-|---|---|---|---|---|
-| **On-Demand** | none | none | pay per use, highest cost | short, unpredictable, uninterrupted |
-| **Reserved (Standard)** | 1 or 3 yrs | up to **72%** | fixed type/region/tenancy/OS; no/partial/all upfront; regional or **zonal (reserves capacity in AZ)**; sell in RI Marketplace | steady-state, DBs |
-| **Convertible RI** | 1 or 3 yrs | up to **66%** | can change type, family, OS, scope, tenancy | steady-state with flexibility |
-| **Savings Plans** | **$/hour**, 1 or 3 yrs | ~up to 70% | excess billed On-Demand; **EC2 Instance Savings Plan**: locked to family + region, flexible on size, OS, tenancy | long workloads, flexibility |
-| **Spot** | none | up to **90%** | can be reclaimed any time | resilient/flexible workloads; **not critical jobs or databases** |
-| **Dedicated Host** | on-demand or reserved 1/3 yrs | reservation up to ~70% | **whole physical server**, visibility of sockets/cores | BYOL (per socket/core/VM), compliance; most expensive |
-| **Dedicated Instances** | - | - | hardware dedicated to you; may share with your other instances; **no placement control** | hardware not shared with other customers |
-| **Capacity Reservation** | none, cancel any time | **none** | reserve On-Demand capacity in a **specific AZ**; billed On-Demand rate whether used or not | guaranteed capacity; combine with RIs/Savings Plans for discounts |
+| Option                   | Commitment                    | Discount               | Key facts                                                                                                                     | Best for                                                          |
+| ------------------------ | ----------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| **On-Demand**            | none                          | none                   | pay per use, highest cost                                                                                                     | short, unpredictable, uninterrupted                               |
+| **Reserved (Standard)**  | 1 or 3 yrs                    | up to **72%**          | fixed type/region/tenancy/OS; no/partial/all upfront; regional or **zonal (reserves capacity in AZ)**; sell in RI Marketplace | steady-state, DBs                                                 |
+| **Convertible RI**       | 1 or 3 yrs                    | up to **66%**          | can change type, family, OS, scope, tenancy                                                                                   | steady-state with flexibility                                     |
+| **Savings Plans**        | **$/hour**, 1 or 3 yrs        | ~up to 70%             | excess billed On-Demand; **EC2 Instance Savings Plan**: locked to family + region, flexible on size, OS, tenancy              | long workloads, flexibility                                       |
+| **Spot**                 | none                          | up to **90%**          | can be reclaimed any time                                                                                                     | resilient/flexible workloads; **not critical jobs or databases**  |
+| **Dedicated Host**       | on-demand or reserved 1/3 yrs | reservation up to ~70% | **whole physical server**, visibility of sockets/cores                                                                        | BYOL (per socket/core/VM), compliance; most expensive             |
+| **Dedicated Instances**  | -                             | -                      | hardware dedicated to you; may share with your other instances; **no placement control**                                      | hardware not shared with other customers                          |
+| **Capacity Reservation** | none, cancel any time         | **none**               | reserve On-Demand capacity in a **specific AZ**; billed On-Demand rate whether used or not                                    | guaranteed capacity; combine with RIs/Savings Plans for discounts |
 
 - Resort analogy: On-Demand = walk in; Reserved = long stay discount; Savings Plan = commit spend, change rooms; Spot = last-minute rooms you can lose; Dedicated Host = whole building; Capacity Reservation = pay for a room you may not use.
 - Price example (m4.large, us-east-1; On-Demand ~$0.10/h): Spot up to ~61% off; RI/Savings Plan depend on term and upfront.
