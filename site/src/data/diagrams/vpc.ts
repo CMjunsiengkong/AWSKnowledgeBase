@@ -83,4 +83,33 @@ export const vpcDiagrams: Diagram[] = [
       E('gwe', 'ddb'),
     ],
   },
+  {
+    id: 'built-vpc-endpoints',
+    serviceId: 'vpc',
+    title: 'What a VPC endpoint really is: an ENI, or a route table line',
+    caption:
+      'An interface endpoint is a network card (ENI) with a private IP from your subnet. DNS sends the service name to that IP. ' +
+      'A gateway endpoint has no card at all: it is a route in your route table, with the S3 or DynamoDB prefix list as the destination. ' +
+      'Exam hint: interface endpoint = ENI, paid, PrivateLink. Gateway endpoint = route, free, S3 and DynamoDB only.',
+    nodes: [
+      G('region', 'region', 0, 0, 1060, 560, 'Region'),
+      G('vpc', 'vpc', 25, 40, 720, 490, 'VPC'),
+      G('priv', 'private', 50, 80, 470, 420, 'Private subnet 10.0.1.0/24'),
+      I('ec2', 80, 140, EC2, 'EC2 instance'),
+      I('eni', 350, 140, 'Res_Amazon-VPC_Elastic-Network-Interface', 'Interface endpoint', 'ENI, IP 10.0.1.25'),
+      N('rt', 70, 380, 400, 'Route table: S3 prefix list (pl-xxxx) -> gateway endpoint'),
+      I('gwe', 560, 380, 'Res_Amazon-VPC_Endpoints', 'Gateway endpoint', 'route target only'),
+      I('sqs', 850, 140, 'Arch_Amazon-Simple-Queue-Service', 'Amazon SQS', 'or most AWS services'),
+      I('s3', 850, 300, 'Arch_Amazon-Simple-Storage-Service', 'Amazon S3'),
+      I('ddb', 850, 430, 'Arch_Amazon-DynamoDB', 'DynamoDB'),
+    ],
+    edges: [
+      E('ec2', 'eni', 'to private IP'),
+      E('eni', 'sqs', 'PrivateLink'),
+      E('ec2', 'rt', 'S3 traffic', { from: 'b', to: 't' }),
+      E('rt', 'gwe'),
+      E('gwe', 's3'),
+      E('gwe', 'ddb'),
+    ],
+  },
 ];

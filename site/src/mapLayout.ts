@@ -5,8 +5,8 @@ import { JOBS, SERVICES } from './data';
 // Each box lays its children out in rows of `cols`, in the order given.
 // This keeps the picture stable and predictable as services are added.
 
-export const CARD_W = 210;
-export const CARD_H = 58;
+const CARD_W = 210;
+const CARD_H = 58;
 const PAD = { top: 46, side: 16, bottom: 16 };
 const GAP = 14;
 
@@ -54,7 +54,7 @@ function jobGroups(home: ScopeId): BoxSpec[] {
     }));
 }
 
-export function buildTree(): BoxSpec {
+function buildTree(): BoxSpec {
   const subnetPublic: BoxSpec = { id: 'subnet-public', label: 'Public subnet', sub: 'route 0.0.0.0/0 -> internet gateway', icon: 'Grp_Public-subnet', style: 'public', scope: 'subnet-public', cols: 1, children: cards('subnet-public') };
   const subnetPrivate: BoxSpec = { id: 'subnet-private', label: 'Private subnet', sub: 'no route from the internet', icon: 'Grp_Private-subnet', style: 'private', scope: 'subnet-private', cols: 2, children: cards('subnet-private') };
   const az: BoxSpec = { id: 'az', label: 'Availability Zone', sub: 'one shown; real designs use 2 or more', style: 'az', scope: 'az', serviceId: 'global-infra', cols: 3, children: [subnetPublic, subnetPrivate, ...cards('az')] };

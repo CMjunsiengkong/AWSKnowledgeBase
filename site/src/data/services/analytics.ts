@@ -127,6 +127,13 @@ export const analyticsServices: Service[] = [
     where:
       'A regional, fully managed service. You create a "delivery stream"; there are no shards or servers to manage. ' +
       'You pay only for the data that goes through.',
+    builtOn: {
+      text:
+        'To load Redshift, Firehose first writes the data to your S3 bucket. Then it runs a Redshift COPY command. ' +
+        'It can also read from an existing Kinesis data stream.',
+      parts: [{ name: 'S3 (staging for Redshift)', serviceId: 's3' }, { name: 'Redshift COPY', serviceId: 'redshift' }, { name: 'Kinesis Data Streams (optional source)', serviceId: 'kinesis-data-streams' }],
+      diagrams: ['redshift-load-spectrum'],
+    },
     variants: [
       {
         title: 'Sources',
@@ -276,6 +283,11 @@ export const analyticsServices: Service[] = [
     where:
       'The cluster runs inside your VPC subnets, across up to 3 AZs. ' +
       'Data is kept on EBS volumes for as long as you pay for it.',
+    builtOn: {
+      text: 'Each AZ uses its own subnet for its brokers. Cluster metadata is kept by KRaft controllers (or Apache ZooKeeper nodes).',
+      parts: [{ name: 'Apache Kafka brokers' }, { name: 'KRaft controllers / ZooKeeper nodes' }, { name: 'VPC subnets', serviceId: 'vpc' }],
+      diagrams: ['msk-cluster'],
+    },
     variants: [
       {
         title: 'Cluster types',
@@ -347,6 +359,11 @@ export const analyticsServices: Service[] = [
     where:
       'A regional service, nothing to run. Table definitions live in the Glue Data Catalog. ' +
       'Query results are written to an S3 location you set.',
+    builtOn: {
+      text: 'The SQL engine is based on open-source Trino and Presto; Apache Spark is an option. Federated query connectors often run as Lambda functions.',
+      parts: [{ name: 'Trino / Presto SQL engine' }, { name: 'Apache Spark (option)' }, { name: 'Glue Data Catalog', serviceId: 'glue' }, { name: 'S3 (data + results)', serviceId: 's3' }, { name: 'Lambda connectors', serviceId: 'lambda' }],
+      diagrams: ['athena-federated'],
+    },
     variants: [
       {
         title: 'Performance and cost tips (scan less)',
@@ -423,6 +440,12 @@ export const analyticsServices: Service[] = [
       'Also holds the Data Catalog, the table list Athena, Redshift Spectrum and EMR use.',
     where:
       'A regional, serverless service. Jobs read from S3, RDS, DynamoDB or JDBC databases and write to S3 or Redshift.',
+    builtOn: {
+      text:
+        'ETL jobs run on serverless Apache Spark (or Ray), on resources AWS runs in its own account. ' +
+        'The Data Catalog is a drop-in replacement for the Apache Hive Metastore.',
+      parts: [{ name: 'Apache Spark (or Ray)' }, { name: 'Data Catalog (Hive Metastore compatible)' }],
+    },
     variants: [
       {
         title: 'Parts of Glue',
@@ -484,6 +507,11 @@ export const analyticsServices: Service[] = [
       'Gives one place for fine-grained permissions, down to rows and columns.',
     where:
       'A regional layer on top of Glue (crawlers, ETL, Data Catalog). The data itself sits in S3.',
+    builtOn: {
+      text: 'Engines like Athena ask Lake Formation first. It checks the permissions, then gives them temporary access to the S3 data.',
+      parts: [{ name: 'Glue Data Catalog', serviceId: 'glue' }, { name: 'S3', serviceId: 's3' }],
+      diagrams: ['lake-formation-lake'],
+    },
     variants: [
       {
         title: 'What it gives you',
@@ -616,6 +644,12 @@ export const analyticsServices: Service[] = [
       'Was Amazon Elasticsearch Service.',
     where:
       'A regional managed service. Usually added next to another database, not instead of it.',
+    builtOn: {
+      text:
+        'A domain is an OpenSearch cluster. Each node is an EC2 instance, with EBS volumes for storage. ' +
+        'Engine: OpenSearch, or legacy Elasticsearch up to 7.10.',
+      parts: [{ name: 'EC2 instances (nodes)', serviceId: 'ec2' }, { name: 'EBS volumes', serviceId: 'ebs' }, { name: 'OpenSearch / Elasticsearch engine' }],
+    },
     variants: [
       {
         title: 'Deployment modes',
@@ -679,6 +713,11 @@ export const analyticsServices: Service[] = [
     where:
       'A cluster in your VPC subnets. Snapshots are kept in S3 (managed by AWS). ' +
       'Not for app transactions (OLTP): use RDS / Aurora for that.',
+    builtOn: {
+      text: 'A leader node plans queries; compute nodes run them in parallel. Data sits in Redshift Managed Storage on S3, cached on local SSD. Spectrum reads S3 files without loading them.',
+      parts: [{ name: 'Leader node' }, { name: 'Compute nodes (split into slices)' }, { name: 'Redshift Managed Storage on S3', serviceId: 's3' }, { name: 'PostgreSQL roots' }],
+      diagrams: ['redshift-load-spectrum'],
+    },
     variants: [
       {
         title: 'Deployment',
@@ -776,6 +815,12 @@ export const analyticsServices: Service[] = [
     where:
       'A regional, serverless service. Its users and groups live inside QuickSight, not in IAM. ' +
       'IAM is only for admin. Now part of "Amazon Quick" (Quick Suite).',
+    builtOn: {
+      text:
+        'Imported data goes into SPICE, its own in-memory engine. ' +
+        'Dashboards then read SPICE, not your source, so they are fast and the source is not queried again until refresh.',
+      parts: [{ name: 'SPICE (in-memory engine)' }],
+    },
     variants: [
       {
         title: 'Data access',

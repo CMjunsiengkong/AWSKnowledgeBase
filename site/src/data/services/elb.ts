@@ -15,9 +15,12 @@ export const elb: Service = {
     { scope: 'az', why: 'It runs one node in each AZ you turn on. Cross-zone setting decides if nodes send to other AZs' },
   ],
   oneLine: 'One fixed DNS name in front of many servers. It spreads traffic, checks health, and ends HTTPS for you.',
-  where:
-    'Lives in your VPC. You pick subnets in 2 or more AZs (ALB needs at least 2), and AWS runs a node in each. ' +
-    'Internet-facing ones go in public subnets; internal ones in private subnets. Targets can be in private subnets.',
+  where: 'Lives in your VPC. You pick subnets in 2 or more AZs (ALB needs at least 2). Internet-facing ones go in public subnets; internal ones in private subnets. Targets can be in private subnets.',
+  builtOn: {
+    text: 'A load balancer is a set of nodes, one in each AZ you turn on. Nodes use IPs from your subnets. Its DNS name returns the node IPs. NLB gets one network interface per AZ, with a fixed IP. ALB needs 8 free IPs in each subnet to scale.',
+    parts: [{ name: 'Load balancer node per AZ' }, { name: 'Network interfaces in your subnets', serviceId: 'vpc' }, { name: 'DNS name (TTL 60 s)' }],
+    diagrams: ['built-elb-nodes'],
+  },
   variants: [
     {
       title: 'The four types',

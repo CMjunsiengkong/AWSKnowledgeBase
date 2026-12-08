@@ -44,6 +44,7 @@ Icons come from the official AWS Architecture Icons pack (July 2026), unzipped t
 - Lines show only for the selected service, coloured by kind. The view zooms to fit the service, its partners, and any scope it also touches.
 - "Also here" chips mark the other scopes a service touches. Hover a chip for the reason; the panel lists them too.
 - Every service on the map has a panel. Some services are in the exam guide but not in the notes (e.g. Bedrock; `status: 'grey'` in the data). Their card looks normal; their panel is short, from AWS docs, and says so at the top.
+- "Built on (behind the scenes)" panel section, after "Where it lives": what a service is made of underneath (e.g. Beanstalk = a CloudFormation stack). Only facts AWS documents. Data field `builtOn`. Diagrams drawn for it have ids starting `built-` and show only here; it can also reuse an existing design diagram.
 - Current AWS names are shown, with old names in brackets.
 - "Open my notes" opens the service's note in Obsidian by its full file path. Any registered vault that holds the file works. The path is worked out from where `index.html` is opened (the notes folder next to `site/`), so moving the whole repo needs no change. To point somewhere else, set `VITE_NOTES_DIR=/full/path/to/notes` in `site/.env.local` (git-ignored) and rebuild; note the path then ends up inside the built `index.html`.
 - The Region, AZ and Edge box headers open the AWS Global Infrastructure panel. The VPC header opens the VPC panel.

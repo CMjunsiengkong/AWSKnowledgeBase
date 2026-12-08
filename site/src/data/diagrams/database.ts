@@ -95,6 +95,35 @@ export const databaseDiagrams: Diagram[] = [
     ],
   },
 
+  {
+    id: 'built-rds-underneath',
+    serviceId: 'rds',
+    title: 'Under RDS: a DB server, EBS disks, backups in S3',
+    caption:
+      'A DB instance is a managed server. Its instance class (for example db.r6g.large) sets CPU and memory. Its data and logs sit on EBS volumes. ' +
+      'Multi-AZ adds a standby in another AZ, kept in sync on every write. Backups are snapshots of the storage volume, kept in S3. ' +
+      'Exam hint: more CPU or memory = change the instance class; more IOPS = change the EBS storage type (gp3, io2).',
+    nodes: [
+      I('app', 0, 150, EC2, 'App', 'one DNS name'),
+      G('region', 'region', 220, 0, 780, 640, 'Region'),
+      G('aza', 'az', 250, 40, 300, 360, 'AZ a'),
+      I('primary', 325, 90, RDSI, 'Primary DB instance', 'class: db.r6g.large', { w: 170 }),
+      I('ebsA', 335, 260, 'Res_Amazon-Elastic-Block-Store_Volume', 'EBS volume', 'data + logs'),
+      G('azb', 'az', 670, 40, 300, 360, 'AZ b'),
+      I('standby', 745, 90, RDSI, 'Standby instance', 'Multi-AZ, no reads', { w: 170 }),
+      I('ebsB', 755, 260, 'Res_Amazon-Elastic-Block-Store_Volume', 'EBS volume', 'its own copy'),
+      I('s3', 335, 480, 'Arch_Amazon-Simple-Storage-Service', 'S3 (AWS managed)', 'automated backups + snapshots', { w: 190 }),
+      N('n1', 670, 470, 300, 'You never see these disks or the S3 bucket. With Multi-AZ, backups are taken from the standby, so the primary does not pause.'),
+    ],
+    edges: [
+      E('app', 'primary'),
+      E('primary', 'ebsA', 'reads + writes', { from: 'b', to: 't' }),
+      E('primary', 'standby', 'sync copy'),
+      E('standby', 'ebsB', undefined, { from: 'b', to: 't' }),
+      E('ebsA', 's3', 'volume snapshots', { from: 'b', to: 't' }),
+    ],
+  },
+
   // ---------------- Aurora ----------------
   {
     id: 'aurora-endpoints',
@@ -244,7 +273,7 @@ export const databaseDiagrams: Diagram[] = [
     caption:
       'The same table has a replica in each chosen region. Users read and write the replica nearest to them, so latency is low everywhere. ' +
       'Each write is copied to the other regions in the background, in both directions. ' +
-      'Exam hint: "multi-region, active-active, low latency writes" means global tables. DynamoDB Streams must be on, because replication uses them.',
+      'Exam hint: "multi-region, active-active, low latency writes" means global tables. In the default (eventual) mode, replication reads DynamoDB Streams, so Streams must be on. Strong-consistency mode does not use Streams.',
     nodes: [
       I('usersA', 0, 80, 'Res_Users', 'Users near Region A', 'write locally', { w: 170 }),
       G('ra', 'region', 300, 0, 250, 300, 'Region A'),

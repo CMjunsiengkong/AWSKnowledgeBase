@@ -20,6 +20,11 @@ export const computeServices: Service[] = [
     where:
       'An Auto Scaling group (ASG) lives in one region and one VPC. It can span many AZs: you choose subnets on the ASG, not in the launch template. ' +
       'Multi-AZ ASG = high availability. The ASG itself is free; you pay for the instances.',
+    builtOn: {
+      text: 'The group launches EC2 instances from a launch template (AMI, instance type, security group). A target tracking policy makes its own CloudWatch alarms. When an alarm fires, the group adds or removes instances.',
+      parts: [{ name: 'Launch template' }, { name: 'EC2 instances', serviceId: 'ec2' }, { name: 'CloudWatch alarms', serviceId: 'cloudwatch' }],
+      diagrams: ['asg-alarm-scaling'],
+    },
     variants: [
       {
         title: 'Capacity settings',
@@ -115,6 +120,11 @@ export const computeServices: Service[] = [
     where:
       'Regional. By default a function runs in an AWS-owned VPC: it reaches the internet and DynamoDB, but not private resources in your VPC. ' +
       'Attach it to your VPC (subnets + security group) to reach RDS, ElastiCache or internal load balancers.',
+    builtOn: {
+      text: 'Each function runs in its own isolated execution environment. AWS says Firecracker microVMs (tiny, fast virtual machines) power Lambda. Attach a function to your VPC and Lambda adds Hyperplane ENIs (network cards) in your subnets. Functions with the same subnets and security groups share one.',
+      parts: [{ name: 'Firecracker microVM' }, { name: 'Lambda-owned VPC' }, { name: 'Hyperplane ENI in your subnets', serviceId: 'vpc' }],
+      diagrams: ['lambda-vpc-rds-proxy'],
+    },
     variants: [
       {
         title: 'Concurrency',
@@ -217,9 +227,12 @@ export const computeServices: Service[] = [
     ],
     oneLine:
       'Upload your code; Beanstalk builds and runs the usual web stack (load balancer, ASG, EC2, optional RDS) for you. Platform as a service (PaaS).',
-    where:
-      'Regional. It is a front end: under the hood it deploys a CloudFormation stack of normal resources in your account. ' +
-      'Beanstalk is free; you pay for those resources. You still own the code and can change each component.',
+    where: 'Regional. Everything it builds is a normal resource in your account. Beanstalk is free; you pay for those resources. You still own the code and can change each component.',
+    builtOn: {
+      text: 'Beanstalk writes a CloudFormation template for each environment. CloudFormation builds the load balancer, Auto Scaling group, launch template and security group. Extra resources you put in .ebextensions go into the same template.',
+      parts: [{ name: 'CloudFormation', serviceId: 'cloudformation' }, { name: 'EC2', serviceId: 'ec2' }, { name: 'Auto Scaling group', serviceId: 'asg' }, { name: 'Load balancer', serviceId: 'elb' }, { name: 'Security group' }],
+      diagrams: ['built-eb-cloudformation'],
+    },
     variants: [
       {
         title: 'Building blocks',
@@ -288,8 +301,11 @@ export const computeServices: Service[] = [
     ],
     oneLine:
       'Runs batch jobs (with a start and an end) at any scale. You submit jobs to a queue; Batch launches the right EC2, Spot or Fargate capacity.',
-    where:
-      'Regional. Managed, not serverless on EC2: real instances, run and sized by AWS. Jobs are Docker images running on ECS, EKS or Fargate.',
+    where: 'Regional. Managed, not serverless on EC2: real instances, run and sized by AWS. Jobs are Docker images.',
+    builtOn: {
+      text: 'Batch sits on top of ECS or EKS. A compute environment holds the ECS container instances (EC2 On-Demand or Spot) or uses Fargate. Batch picks and scales that capacity for you.',
+      parts: [{ name: 'ECS', serviceId: 'ecs' }, { name: 'EKS', serviceId: 'eks' }, { name: 'EC2 / Spot', serviceId: 'ec2' }, { name: 'Fargate', serviceId: 'ecs' }],
+    },
     variants: [
       {
         title: 'Where jobs run',
@@ -495,6 +511,10 @@ export const computeServices: Service[] = [
     where:
       'Regional; you opt in. Gives advice for EC2 instances, Auto Scaling groups, EBS volumes, Lambda functions, ECS on Fargate and RDS. ' +
       'Memory advice for EC2 needs the CloudWatch agent.',
+    builtOn: {
+      text: 'It reads your CloudWatch metrics from the last 14 days, or up to 93 days with enhanced metrics. It adds the resource specs (vCPU, memory) and suggests a better size.',
+      parts: [{ name: 'CloudWatch metrics', serviceId: 'cloudwatch' }],
+    },
     lookAlikes: [
       { name: 'AWS Trusted Advisor', serviceId: 'trusted-advisor', diff: 'Broad best-practice checks (cost, security, limits). Compute Optimizer goes deep on sizing only.' },
       { name: 'AWS Cost Explorer', serviceId: 'cost-explorer', diff: 'Shows spend and Savings Plan advice. Compute Optimizer says which size to use.' },
@@ -531,6 +551,10 @@ export const computeServices: Service[] = [
     where:
       'Regional control plane. Tasks run in your VPC subnets. A cluster gets capacity from EC2 instances or serverless Fargate. ' +
       'Each task gets its own ENI and private IP (awsvpc mode, required on Fargate).',
+    builtOn: {
+      text: 'On Fargate, each task has its own isolation boundary. It does not share its kernel, CPU, memory or ENI with another task. AWS says Firecracker microVMs power Fargate. On the EC2 launch type, tasks run on your own instances with the ECS agent.',
+      parts: [{ name: 'Fargate' }, { name: 'Firecracker microVM' }, { name: 'EC2 container instances', serviceId: 'ec2' }],
+    },
     variants: [
       {
         title: 'Launch types / capacity',
@@ -624,6 +648,11 @@ export const computeServices: Service[] = [
     where:
       'Regional control plane managed by AWS. Nodes (EC2, often in an ASG) and pods sit in your VPC subnets across AZs. ' +
       'Pods are the EKS version of ECS tasks.',
+    builtOn: {
+      text: 'Each cluster gets its own control plane: at least 2 API servers and 3 etcd (cluster database) copies across 3 AZs.',
+      parts: [{ name: 'AWS-run control plane' }, { name: 'EC2 nodes', serviceId: 'ec2' }, { name: 'Fargate', serviceId: 'ecs' }],
+      diagrams: ['eks-cluster'],
+    },
     variants: [
       {
         title: 'Launch types / node types',

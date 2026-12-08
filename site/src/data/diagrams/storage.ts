@@ -260,6 +260,33 @@ export const storageDiagrams: Diagram[] = [
     ],
   },
 
+  {
+    id: 'built-storage-gateway',
+    serviceId: 'storage-gateway',
+    title: 'Storage Gateway underneath: one VM on-prem, AWS storage behind it',
+    caption:
+      'The gateway is a VM (or hardware box) in your data center. Each gateway type writes into normal AWS storage. ' +
+      'S3 File Gateway stores each file as an S3 object. Volume Gateway keeps volume data in S3 and its snapshots as EBS snapshots. ' +
+      'Tape Gateway archives tapes to Glacier Flexible Retrieval or Deep Archive. Exam hint: restore a Volume Gateway snapshot as an EBS volume for EC2.',
+    nodes: [
+      G('dc', 'onprem', 0, 130, 520, 190, 'Data center'),
+      I('apps', 40, 180, SERVERS, 'Your servers', 'NFS / SMB / iSCSI'),
+      I('gw', 300, 180, 'Arch_AWS-Storage-Gateway', 'Storage Gateway', 'VM or hardware appliance', { w: 180 }),
+      G('region', 'region', 640, 0, 620, 470, 'Region'),
+      I('s3', 700, 40, BUCKET, 'S3 bucket', 'File Gateway: files as objects'),
+      I('snap', 700, 190, SNAP, 'EBS snapshots', 'Volume Gateway backups'),
+      I('gl', 700, 340, 'Res_Amazon-Simple-Storage-Service_S3-Glacier-Deep-Archive', 'Glacier / Deep Archive', 'Tape Gateway archive', { w: 190 }),
+      I('ebs', 1040, 190, VOL, 'EBS volume', 'restored for EC2'),
+    ],
+    edges: [
+      E('apps', 'gw'),
+      E('gw', 's3', 'File'),
+      E('gw', 'snap', 'Volume'),
+      E('gw', 'gl', 'Tape'),
+      E('snap', 'ebs', 'restore', { dashed: true }),
+    ],
+  },
+
   // ---------- AWS Backup ----------
   {
     id: 'backup-plan-cross-region',

@@ -17,6 +17,10 @@ export const ec2: Service = {
   where:
     'Each instance runs in one subnet, so in one AZ. Its security group belongs to one VPC in one region. ' +
     'AMIs are per region (copy one to use it in another region). The ENI and any instance store disk stay in the instance\'s AZ.',
+  builtOn: {
+    text: 'Many instance types run on the AWS Nitro System. Nitro cards handle networking, local NVMe disks, monitoring and security. A light Nitro hypervisor hands out CPU and memory, so speed is close to bare metal.',
+    parts: [{ name: 'Nitro cards' }, { name: 'Nitro security chip' }, { name: 'Nitro hypervisor' }],
+  },
   variants: [
     {
       title: 'How you pay (purchasing options)',

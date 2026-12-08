@@ -87,6 +87,8 @@ export function dataProblems(): string[] {
     for (const l of s.links ?? []) if (!SERVICE_BY_ID.has(l.to)) out.push(`${s.id}: link to unknown service ${l.to}`);
     for (const d of s.diagrams ?? []) if (!DIAGRAM_BY_ID.has(d)) out.push(`${s.id}: unknown diagram ${d}`);
     for (const la of s.lookAlikes ?? []) if (la.serviceId && !SERVICE_BY_ID.has(la.serviceId)) out.push(`${s.id}: look-alike ${la.serviceId} unknown`);
+    for (const p of s.builtOn?.parts ?? []) if (p.serviceId && !SERVICE_BY_ID.has(p.serviceId)) out.push(`${s.id}: built-on part ${p.serviceId} unknown`);
+    for (const d of s.builtOn?.diagrams ?? []) if (!DIAGRAM_BY_ID.has(d)) out.push(`${s.id}: built-on unknown diagram ${d}`);
   }
   // A link to a service, and maybe to one of its variant rows.
   const checkRef = (where: string, serviceId?: string, variant?: string) => {

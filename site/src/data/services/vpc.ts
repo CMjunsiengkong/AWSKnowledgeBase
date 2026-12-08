@@ -18,6 +18,19 @@ export const vpc: Service = {
   where:
     'A VPC belongs to one region and spans all its AZs. Each subnet sits in exactly one AZ. ' +
     'A subnet is "public" only when its route table sends 0.0.0.0/0 to an internet gateway.',
+  builtOn: {
+    text:
+      'A public NAT gateway is a managed box in one public subnet. It gets a network card (ENI) and an Elastic IP, and sends traffic to the internet gateway. ' +
+      'An interface endpoint is also just an ENI with a private IP. A gateway endpoint is only a route table line to the S3 or DynamoDB prefix list.',
+    parts: [
+      { name: 'Network card (ENI)' },
+      { name: 'Elastic IP' },
+      { name: 'Internet gateway' },
+      { name: 'Route table + prefix list' },
+      { name: 'PrivateLink', serviceId: 'privatelink' },
+    ],
+    diagrams: ['vpc-public-private', 'built-vpc-endpoints'],
+  },
   variants: [
     {
       title: 'Parts inside a VPC',

@@ -118,4 +118,36 @@ export const elbDiagrams: Diagram[] = [
       E('alb', 'green', 'weight 10'),
     ],
   },
+  {
+    id: 'built-elb-nodes',
+    serviceId: 'elb',
+    title: 'Inside a load balancer: one node per AZ, IPs from your subnets',
+    caption:
+      'Each AZ you turn on gets a load balancer node. The nodes take IP addresses from your subnets. ' +
+      'The load balancer DNS name returns the node IPs (TTL 60 s). Each node sends to healthy targets by private IP; the dashed line is cross-zone, if turned on. ' +
+      'Exam hint: NLB = one static IP per AZ (Elastic IP optional). ALB needs a /27 or larger subnet with 8 free IPs to scale.',
+    nodes: [
+      I('users', 535, 0, 'Res_Users', 'Users'),
+      N('dns', 740, 20, 250, 'DNS name returns node IPs, TTL 60 s'),
+      G('vpc', 'vpc', 230, 140, 760, 520, 'VPC'),
+      G('aza', 'az', 255, 175, 350, 460, 'AZ a'),
+      G('azb', 'az', 625, 175, 350, 460, 'AZ b'),
+      G('puba', 'public', 270, 210, 320, 160, 'Public subnet'),
+      G('pubb', 'public', 640, 210, 320, 160, 'Public subnet'),
+      I('na', 355, 250, 'Res_Amazon-VPC_Elastic-Network-Interface', 'LB node', 'IP from this subnet'),
+      I('nb', 725, 250, 'Res_Amazon-VPC_Elastic-Network-Interface', 'LB node', 'IP from this subnet'),
+      G('priva', 'private', 270, 400, 320, 215, 'Private subnet'),
+      G('privb', 'private', 640, 400, 320, 215, 'Private subnet'),
+      I('ea', 355, 470, EC2, 'Target', 'EC2'),
+      I('eb', 725, 470, EC2, 'Target', 'EC2'),
+      N('nlb', 230, 690, 760, 'NLB: one network interface and static IP per AZ. ALB: keep 8 free IPs per subnet.'),
+    ],
+    edges: [
+      E('users', 'na', undefined, { from: 'b', to: 't' }),
+      E('users', 'nb', undefined, { from: 'b', to: 't' }),
+      E('na', 'ea'),
+      E('nb', 'eb'),
+      E('na', 'eb', undefined, { dashed: true, tone: 'muted' }),
+    ],
+  },
 ];

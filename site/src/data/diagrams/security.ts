@@ -556,4 +556,61 @@ export const securityDiagrams: Diagram[] = [
       E('find', 'hub', 'also sent', { dashed: true, from: 'b', to: 't' }),
     ],
   },
+  // ---------------- Built on (behind the scenes) ----------------
+  {
+    id: 'built-sts-hub',
+    serviceId: 'iam',
+    title: 'Behind roles and federation: AWS STS hands out temporary keys',
+    caption:
+      'Many features give out AWS keys, but they all get them from the same place: AWS STS (Security Token Service). ' +
+      'An EC2 role, a role switch into another account, an Identity Center sign-in, a Cognito identity pool and SAML / OIDC federation all end with STS returning temporary keys. ' +
+      'The keys expire by themselves, so nothing long-term is stored. Exam hint: "no long-term access keys" -> use a role, which means STS temporary credentials.',
+    nodes: [
+      I('ec2', 0, 0, EC2, 'EC2 instance role', 'via instance profile', { w: 180 }),
+      I('xacct', 0, 150, 'Res_User', 'Cross-account user', 'calls AssumeRole', { w: 180 }),
+      I('idc', 0, 300, 'Arch_AWS-IAM-Identity-Center', 'Identity Center user', 'permission set = a role', { w: 180 }),
+      I('cog', 0, 450, COGNITO, 'Cognito identity pool', 'app login token', { w: 180 }),
+      I('saml', 0, 600, 'Res_SAML-token', 'SAML / OIDC login', 'corporate or web IdP', { w: 180 }),
+      I('sts', 400, 300, STS, 'AWS STS', 'checks the role trust policy', { w: 180 }),
+      I('tmp', 720, 300, TMP, 'Temporary credentials', 'key + secret + token, expire', { w: 190 }),
+      I('api', 1050, 300, S3, 'AWS APIs', 'S3, DynamoDB, ...'),
+      N('n', 400, 470, 340, 'No STS card on the map: it works behind IAM roles. Every role gives temporary keys.'),
+    ],
+    edges: [
+      E('ec2', 'sts', undefined, { from: 'r', to: 'l' }),
+      E('xacct', 'sts', undefined, { from: 'r', to: 'l' }),
+      E('idc', 'sts', 'assume a role', { from: 'r', to: 'l' }),
+      E('cog', 'sts', undefined, { from: 'r', to: 'l' }),
+      E('saml', 'sts', undefined, { from: 'r', to: 'l' }),
+      E('sts', 'tmp', 'issues'),
+      E('tmp', 'api', 'signed calls'),
+    ],
+  },
+  {
+    id: 'built-kms-hub',
+    serviceId: 'kms',
+    title: 'Behind AWS encryption: services ask KMS, KMS keys sit in HSMs',
+    caption:
+      'S3, EBS, RDS and Secrets Manager do not encrypt with the KMS key directly. They ask KMS for a data key, encrypt your data with it, and keep only the encrypted copy of that data key (envelope encryption). ' +
+      'Parameter Store SecureString also uses KMS (standard parameters directly, advanced ones with a data key). The KMS key itself lives in AWS-run HSMs and never leaves KMS unencrypted. ' +
+      'Exam hint: encryption at rest for S3, EBS, RDS or secrets -> a KMS key, with envelope encryption under the hood.',
+    nodes: [
+      I('s3', 0, 0, S3, 'S3 (SSE-KMS)', 'data key per object', { w: 180 }),
+      I('ebs', 0, 140, 'Arch_Amazon-Elastic-Block-Store', 'EBS volume', 'data key per volume', { w: 180 }),
+      I('rds', 0, 280, 'Arch_Amazon-RDS', 'RDS database', 'envelope encryption', { w: 180 }),
+      I('sm', 0, 420, 'Arch_AWS-Secrets-Manager', 'Secrets Manager', 'data key per secret value', { w: 180 }),
+      I('ps', 0, 560, 'Arch_AWS-Systems-Manager', 'Parameter Store', 'SecureString parameter', { w: 180 }),
+      I('kms', 400, 280, KMS, 'KMS key', 'never leaves KMS unencrypted', { w: 190 }),
+      I('hsm', 730, 280, 'Arch_AWS-CloudHSM', 'KMS hardware (HSMs)', 'FIPS 140-3 Level 3, run by AWS', { w: 200 }),
+      N('n', 400, 450, 330, 'The data key encrypts your data. The KMS key only encrypts data keys.'),
+    ],
+    edges: [
+      E('s3', 'kms', 'data key', { from: 'r', to: 'l' }),
+      E('ebs', 'kms', undefined, { from: 'r', to: 'l' }),
+      E('rds', 'kms', undefined, { from: 'r', to: 'l' }),
+      E('sm', 'kms', undefined, { from: 'r', to: 'l' }),
+      E('ps', 'kms', 'Encrypt / data key', { from: 'r', to: 'l' }),
+      E('kms', 'hsm', 'protected by'),
+    ],
+  },
 ];

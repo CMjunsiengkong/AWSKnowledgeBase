@@ -185,6 +185,11 @@ export const managementServices: Service[] = [
     where:
       'Per region: turn it on in each region. An aggregator gathers results from many regions and accounts into one place. ' +
       'History is stored in S3 (query with Athena).',
+    builtOn: {
+      text: 'Custom rules run your own Lambda function (or a Guard policy). Remediation runs a Systems Manager Automation runbook.',
+      parts: [{ name: 'Lambda (custom rules)', serviceId: 'lambda' }, { name: 'Systems Manager Automation', serviceId: 'systems-manager' }],
+      diagrams: ['config-remediation'],
+    },
     variants: [
       {
         title: 'Rules',
@@ -301,6 +306,10 @@ export const managementServices: Service[] = [
     where:
       'A regional service. Works on EC2 and on-premises servers that run the SSM Agent ("managed nodes", seen in Fleet Manager). ' +
       'EC2 needs an instance profile with the AmazonSSMManagedInstanceCore policy.',
+    builtOn: {
+      text: 'The SSM Agent on each server takes jobs from Systems Manager and runs them. Parameter Store SecureString values are encrypted with a KMS key (default aws/ssm).',
+      parts: [{ name: 'SSM Agent' }, { name: 'KMS', serviceId: 'kms' }],
+    },
     variants: [
       {
         title: 'Features',
@@ -674,6 +683,10 @@ export const managementServices: Service[] = [
     status: 'grey',
     oneLine: 'A self-service shop of approved products. Admins publish CloudFormation templates; users launch only those.',
     where: 'Regional. Portfolios can be shared with other accounts, e.g. through AWS Organizations.',
+    builtOn: {
+      text: 'Launching a product makes a CloudFormation stack. Terraform configs also work as products.',
+      parts: [{ name: 'CloudFormation', serviceId: 'cloudformation' }],
+    },
     variants: [
       {
         title: 'Parts',
