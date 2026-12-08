@@ -57,6 +57,18 @@ export interface LookAlike {
   diff: string;
 }
 
+/** What a service is made of underneath. Helps you picture how it works. */
+export interface BuiltOnPart {
+  name: string;
+  serviceId?: string; // click to open, when it is a service on the map
+}
+
+export interface BuiltOn {
+  text: string; // one or two plain lines
+  parts: BuiltOnPart[];
+  diagrams?: string[]; // diagram ids; shown in this section, not under Design diagrams
+}
+
 export interface KeyNumber {
   label: string;
   value: string;
@@ -87,6 +99,7 @@ export interface Service {
   where?: string;
   variants?: VariantGroup[];
   lookAlikes?: LookAlike[];
+  builtOn?: BuiltOn;
   numbers?: KeyNumber[];
   tips?: string[];
   diagrams?: string[]; // diagram ids

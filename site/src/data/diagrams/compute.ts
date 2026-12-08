@@ -233,6 +233,34 @@ export const computeDiagrams: Diagram[] = [
     ],
   },
 
+  {
+    id: 'built-eb-cloudformation',
+    serviceId: 'elastic-beanstalk',
+    title: 'Under Beanstalk: one CloudFormation stack builds the web stack',
+    caption:
+      'You upload code. Beanstalk writes a CloudFormation template for the environment. CloudFormation then builds normal resources in your account: ' +
+      'load balancer, Auto Scaling group, launch template, security group, and EC2 from the group. Resources you add in .ebextensions join the same template. ' +
+      'Exam hint: Beanstalk itself is free; you pay for what the stack builds.',
+    nodes: [
+      I('dev', 0, 150, 'Res_Users', 'You', 'upload code'),
+      I('eb', 230, 150, 'Arch_AWS-Elastic-Beanstalk', 'Elastic Beanstalk', 'environment'),
+      I('cfn', 500, 150, 'Res_AWS-CloudFormation_Stack', 'CloudFormation stack', 'made by Beanstalk', { w: 170, h: 110 }),
+      G('res', 'plain', 800, 0, 520, 400, 'Resources in your account'),
+      I('alb', 830, 50, ALB, 'Load balancer', 'AWSEBLoadBalancer'),
+      N('sg', 830, 420, 260, 'Security group: AWSEBSecurityGroup'),
+      I('asg', 830, 260, ASG, 'Auto Scaling group', 'AWSEBAutoScalingGroup'),
+      I('ec2', 1110, 260, EC2, 'EC2 instances', 'from launch template'),
+      N('ebx', 230, 330, 390, '.ebextensions Resources: added to the same template. Any CloudFormation type works.'),
+    ],
+    edges: [
+      E('dev', 'eb', '1. code'),
+      E('eb', 'cfn', '2. template'),
+      E('cfn', 'res', '3. builds'),
+      E('asg', 'ec2', 'launches'),
+      E('alb', 'ec2', 'traffic', { dashed: true, from: 'r', to: 't' }),
+    ],
+  },
+
   // ---------- Batch ----------
   {
     id: 'batch-spot-jobs',

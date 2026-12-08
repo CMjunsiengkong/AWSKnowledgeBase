@@ -104,7 +104,6 @@ span.tab { padding: 0 2px 0 0; }
 .notes-link { display: inline-block; margin-top: 12px; font-size: 13px; font-weight: 600; color: #6d28d9; text-decoration: none; border: 1px solid #ddd6fe; background: #f5f3ff; border-radius: 6px; padding: 3px 9px; }
 .notes-link:hover { background: #ede9fe; }
 .grey-note { margin-top: 12px; font-size: 13px; color: var(--muted); background: #f1f5f9; border-radius: 6px; padding: 6px 10px; }
-.panel-stub { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 12px; margin-top: 16px; }
 .touches { margin: 6px 0 0; padding-left: 18px; }
 .touches li { margin: 2px 0; }
 
@@ -122,6 +121,11 @@ table { border-collapse: collapse; width: 100%; }
 .lookalikes li, .tips li { margin: 4px 0; }
 .link { border: none; background: none; padding: 0; color: var(--blue); cursor: pointer; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 
+.built-parts { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+.built-chip { border: 1px solid var(--line); border-radius: 999px; background: #f6f8fb; padding: 2px 10px; font-size: 12.5px; color: var(--ink); }
+.built-chip.is-link { cursor: pointer; color: var(--blue); font-weight: 600; }
+.built-chip.is-link:hover { border-color: var(--blue); }
+.built-thumbs { margin-top: 10px; }
 .thumbs { display: grid; grid-template-columns: 1fr; gap: 10px; }
 .thumb { display: block; width: 100%; border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 0; cursor: pointer; text-align: left; overflow: hidden; }
 .thumb:hover { border-color: var(--blue); box-shadow: 0 2px 8px rgba(37,99,235,.15); }

@@ -21,6 +21,14 @@ export const networkServices: Service[] = [
       'Runs at edge locations all over the world, not in your region. ' +
       'Your origin (where the real files live) stays in one region. ' +
       'On a cache miss the edge fetches from the origin, keeps a copy, and serves the next user from cache.',
+    builtOn: {
+      text: 'Behind the edge locations sit bigger regional edge caches. They hold less popular files longer, before CloudFront asks your origin again.',
+      parts: [
+        { name: 'Edge locations (POPs)', serviceId: 'global-infra' },
+        { name: 'Regional edge caches' },
+        { name: 'Your origin (S3, ALB, ...)', serviceId: 's3' },
+      ],
+    },
     variants: [
       {
         title: 'Origins (where CloudFront fetches from)',
@@ -382,6 +390,14 @@ export const networkServices: Service[] = [
     where:
       'An interface endpoint is an ENI (network card) with a private IP in your subnet. ' +
       'Traffic stays on the AWS network. Endpoints are redundant and scale on their own.',
+    builtOn: {
+      text: 'Your side is just the interface endpoint (an ENI). The provider side is an endpoint service with a Network Load Balancer in front of the real servers.',
+      parts: [
+        { name: 'Network card (ENI)', serviceId: 'vpc' },
+        { name: 'Network Load Balancer', serviceId: 'elb' },
+      ],
+      diagrams: ['built-vpc-endpoints', 'privatelink-saas'],
+    },
     variants: [
       {
         title: 'Endpoint kinds',
@@ -522,6 +538,13 @@ export const networkServices: Service[] = [
     where:
       'Users can be anywhere. The Client VPN endpoint is associated with one or more subnets in a VPC. ' +
       'From the VPC, users can go on to peered VPCs or on-premises (over Site-to-Site VPN or Direct Connect).',
+    builtOn: {
+      text: 'Each subnet you associate gets Client VPN network cards (ENIs). User traffic enters the VPC through them, over TLS.',
+      parts: [
+        { name: 'OpenVPN client' },
+        { name: 'Network cards (ENIs) in your subnets', serviceId: 'vpc' },
+      ],
+    },
     variants: [
       {
         title: 'How users log in',
@@ -565,6 +588,18 @@ export const networkServices: Service[] = [
     where:
       'A web ACL is regional and attaches to resources in the same region. ' +
       'Only a web ACL for CloudFront is global (managed in us-east-1).',
+    builtOn: {
+      text:
+        'WAF has no front door of its own. You attach a web ACL to a resource, and that resource sends each request to WAF to check.',
+      parts: [
+        { name: 'CloudFront', serviceId: 'cloudfront' },
+        { name: 'Application Load Balancer', serviceId: 'elb' },
+        { name: 'API Gateway REST API', serviceId: 'api-gateway' },
+        { name: 'AppSync GraphQL API' },
+        { name: 'Cognito user pool', serviceId: 'cognito' },
+        { name: 'App Runner', serviceId: 'app-runner' },
+      ],
+    },
     variants: [
       {
         title: 'What it can protect',
@@ -695,6 +730,17 @@ export const networkServices: Service[] = [
       'One place to set firewall rules for every account in your AWS Organization. New resources get them on their own.',
     where:
       'Works across all accounts of an AWS Organization. Policies are made per region, then applied to all accounts.',
+    builtOn: {
+      text:
+        'Firewall Manager needs AWS Organizations and AWS Config. ' +
+        'Config keeps recording resource changes in each account. Firewall Manager uses that to check WAF, Shield and security group policies.',
+      parts: [
+        { name: 'AWS Organizations', serviceId: 'organizations' },
+        { name: 'AWS Config', serviceId: 'config' },
+        { name: 'WAF', serviceId: 'waf' },
+        { name: 'Shield Advanced', serviceId: 'shield' },
+      ],
+    },
     variants: [
       {
         title: 'Policy types',

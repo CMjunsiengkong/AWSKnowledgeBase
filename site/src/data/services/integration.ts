@@ -309,6 +309,10 @@ export const integrationServices: Service[] = [
     where:
       'Brokers run on servers inside your VPC subnets, so they are not serverless and can fail. ' +
       'Use a Multi-AZ setup (active + standby) for high availability.',
+    builtOn: {
+      text: 'Each broker runs a real open-source engine: Apache ActiveMQ Classic or RabbitMQ. AWS sets it up, patches it and upgrades it in your maintenance window.',
+      parts: [{ name: 'Apache ActiveMQ Classic' }, { name: 'RabbitMQ' }],
+    },
     variants: [
       {
         title: 'Broker engines',

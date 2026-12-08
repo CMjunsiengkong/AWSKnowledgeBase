@@ -25,7 +25,7 @@ export function SideHandles() {
   );
 }
 
-export interface Rect { x: number; y: number; w: number; h: number }
+interface Rect { x: number; y: number; w: number; h: number }
 
 /** Pick the facing sides of two boxes, so a line leaves one and enters the other cleanly. */
 export function pickSides(a: Rect, b: Rect): [Side, Side] {

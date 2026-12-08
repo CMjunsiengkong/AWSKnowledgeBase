@@ -16,6 +16,11 @@ export const securityServices: Service[] = [
     where:
       'A global service: no Region to pick. A user, group or role you create works in every Region. ' +
       'It covers one account. To control many accounts, add AWS Organizations on top.',
+    builtOn: {
+      text: 'Roles and federation run on AWS STS (Security Token Service), which hands out temporary keys that expire by themselves. EC2 roles, cross-account role switches, SAML / web login, Identity Center and Cognito identity pools all get keys this way.',
+      parts: [{ name: 'AWS STS' }, { name: 'IAM role' }, { name: 'EC2 instance profile', serviceId: 'ec2' }, { name: 'IAM Identity Center', serviceId: 'identity-center' }, { name: 'Cognito identity pool', serviceId: 'cognito' }],
+      diagrams: ['built-sts-hub'],
+    },
     variants: [
       {
         title: 'Identities',
@@ -121,6 +126,11 @@ export const securityServices: Service[] = [
     where:
       'Set up in the management account of AWS Organizations. You turn it on in one Region, ' +
       'but users reach every account and Region they are given. Was called AWS Single Sign-On (AWS SSO).',
+    builtOn: {
+      text: 'Each permission set becomes an IAM role in every account you assign it to. Signing in to an account means assuming that role, so users get temporary keys only.',
+      parts: [{ name: 'IAM role', serviceId: 'iam' }, { name: 'AWS STS', serviceId: 'iam' }],
+      diagrams: ['built-sts-hub'],
+    },
     variants: [
       {
         title: 'Where users come from (identity source)',
@@ -233,6 +243,11 @@ export const securityServices: Service[] = [
     where:
       'Works across the whole organization from the management account. ' +
       'It uses AWS Organizations to create accounts. You pick which Regions it governs.',
+    builtOn: {
+      text: 'Control Tower drives other services for you. Organizations holds the accounts, SCPs block, AWS Config rules detect, and CloudFormation StackSets set up each account.',
+      parts: [{ name: 'AWS Organizations + SCPs', serviceId: 'organizations' }, { name: 'AWS Config rules', serviceId: 'config' }, { name: 'CloudFormation StackSets', serviceId: 'cloudformation' }, { name: 'Service Catalog (Account Factory)', serviceId: 'service-catalog' }, { name: 'IAM Identity Center', serviceId: 'identity-center' }, { name: 'CloudTrail', serviceId: 'cloudtrail' }],
+      diagrams: ['control-tower-landing-zone'],
+    },
     variants: [
       {
         title: 'Guardrails (now called controls)',
@@ -276,6 +291,10 @@ export const securityServices: Service[] = [
     where:
       'Runs inside your VPC, in private subnets in two AZs. ' +
       'Active Directory = a database of users, computers and groups; domain controllers check logins.',
+    builtOn: {
+      text: 'AWS Managed Microsoft AD is real Microsoft Active Directory, running on Windows Server domain controllers.',
+      parts: [{ name: 'Windows Server domain controllers' }, { name: 'Your VPC', serviceId: 'vpc' }],
+    },
     variants: [
       {
         title: 'Directory types',
@@ -321,6 +340,11 @@ export const securityServices: Service[] = [
     where:
       'A regional, serverless service. For users outside your AWS account (customers), ' +
       'not your staff. Keywords: hundreds of users, mobile users, social login, SAML.',
+    builtOn: {
+      text: 'Identity pools do not make AWS keys themselves. They turn a login token into an STS AssumeRoleWithWebIdentity call, and STS returns temporary keys for an IAM role.',
+      parts: [{ name: 'AWS STS', serviceId: 'iam' }, { name: 'IAM role', serviceId: 'iam' }],
+      diagrams: ['built-sts-hub'],
+    },
     variants: [
       {
         title: 'The two parts',
@@ -372,6 +396,11 @@ export const securityServices: Service[] = [
     where:
       'Keys are per Region: a key cannot leave its Region (except Multi-Region keys, which are copies). ' +
       'You never see a symmetric key; you only call the KMS API. Every key use is logged in CloudTrail.',
+    builtOn: {
+      text: 'KMS keys live in AWS-run hardware security modules (FIPS 140-3 Level 3) and never leave KMS unencrypted. S3, EBS, RDS and Secrets Manager use envelope encryption: a data key encrypts the data, the KMS key encrypts the data key.',
+      parts: [{ name: 'Hardware security modules (HSMs)' }, { name: 'S3 (SSE-KMS)', serviceId: 's3' }, { name: 'EBS volumes', serviceId: 'ebs' }, { name: 'RDS', serviceId: 'rds' }, { name: 'Secrets Manager', serviceId: 'secrets-manager' }, { name: 'Parameter Store SecureString', serviceId: 'systems-manager' }],
+      diagrams: ['built-kms-hub'],
+    },
     variants: [
       {
         title: 'Who owns the key',
@@ -575,9 +604,12 @@ export const securityServices: Service[] = [
     notes: 'Parameter Store & Secrets Manager',
     aliases: ['secret rotation', 'database password', 'credentials'],
     oneLine: 'Stores secrets such as database passwords and API keys, and rotates them on a schedule.',
-    where:
-      'Regional. Secrets are encrypted with KMS. You can replicate a secret to other Regions, ' +
-      'and share it with other accounts through a resource policy.',
+    where: 'Regional. You can replicate a secret to other Regions, and share it with other accounts through a resource policy.',
+    builtOn: {
+      text: 'Each secret value is encrypted with its own data key from KMS (default key aws/secretsmanager). Rotation runs a Lambda function; managed rotation for some services needs no Lambda.',
+      parts: [{ name: 'KMS', serviceId: 'kms' }, { name: 'Lambda (rotation)', serviceId: 'lambda' }],
+      diagrams: ['secrets-rotation'],
+    },
     variants: [
       {
         title: 'Secret types',
@@ -631,6 +663,10 @@ export const securityServices: Service[] = [
     oneLine: 'Finds threats in your account with machine learning, anomaly detection and threat lists. One click, no agents.',
     where:
       'Turned on per account per Region. It reads AWS logs itself; you do not need to enable those logs first.',
+    builtOn: {
+      text: 'GuardDuty reads its own copy of CloudTrail management events, VPC Flow Logs and Route 53 Resolver DNS logs. Your own log setup is not touched.',
+      parts: [{ name: 'CloudTrail management events', serviceId: 'cloudtrail' }, { name: 'VPC Flow Logs', serviceId: 'vpc' }, { name: 'Route 53 Resolver DNS logs', serviceId: 'route53' }],
+    },
     variants: [
       {
         title: 'What it reads',
@@ -677,6 +713,10 @@ export const securityServices: Service[] = [
     where:
       'Regional. Only three kinds of targets: EC2 instances, ECR images, Lambda functions. ' +
       'Re-scans when the CVE database changes. Each finding gets a risk score.',
+    builtOn: {
+      text: 'EC2 scans use the SSM Agent, so the instance must be managed by Systems Manager. Instances without the agent can be scanned agentless, from EBS snapshots.',
+      parts: [{ name: 'SSM Agent', serviceId: 'systems-manager' }, { name: 'EBS snapshots', serviceId: 'ebs' }],
+    },
     variants: [
       {
         title: 'What it scans',
@@ -763,7 +803,11 @@ export const securityServices: Service[] = [
     home: 'region',
     status: 'grey',
     oneLine: 'Helps you investigate a security finding: builds a graph from logs to show the root cause.',
-    where: 'Regional. Pulls in CloudTrail logs, VPC Flow Logs and GuardDuty findings by itself.',
+    where: 'Regional.',
+    builtOn: {
+      text: 'Detective reads its own copy of CloudTrail logs and VPC Flow Logs, plus GuardDuty findings. It keeps up to a year of this data in a behavior graph.',
+      parts: [{ name: 'CloudTrail', serviceId: 'cloudtrail' }, { name: 'VPC Flow Logs', serviceId: 'vpc' }, { name: 'GuardDuty findings', serviceId: 'guardduty' }],
+    },
     lookAlikes: [
       { name: 'Amazon GuardDuty', serviceId: 'guardduty', diff: 'Raises the alarm. Detective digs into why and how it happened.' },
     ],
@@ -784,9 +828,11 @@ export const securityServices: Service[] = [
     status: 'grey',
     aliases: ['Security Hub CSPM', 'security posture'],
     oneLine: 'One dashboard for security findings from many accounts and services, plus automatic checks against security standards.',
-    where:
-      'Regional, but can collect from all accounts of an organization into one admin account. ' +
-      'Standards checks need AWS Config turned on.',
+    where: 'Regional, but can collect from all accounts of an organization into one admin account.',
+    builtOn: {
+      text: 'Most Security Hub checks are AWS Config rules it creates for you, so Config must be turned on. Findings flow in from GuardDuty, Inspector, Macie, IAM Access Analyzer, Firewall Manager and more.',
+      parts: [{ name: 'AWS Config rules', serviceId: 'config' }, { name: 'GuardDuty', serviceId: 'guardduty' }, { name: 'Inspector', serviceId: 'inspector' }, { name: 'Macie', serviceId: 'macie' }, { name: 'Firewall Manager', serviceId: 'firewall-manager' }],
+    },
     variants: [
       {
         title: 'What it does',

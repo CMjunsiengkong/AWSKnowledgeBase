@@ -17,10 +17,14 @@ export const databaseServices: Service[] = [
     ],
     oneLine:
       'Managed SQL database (MySQL, PostgreSQL, Oracle...). AWS does setup, OS patching, backups and failover. You pick instance size and disk.',
-    where:
-      'Runs in your VPC, in a DB subnet group (subnets in 2+ AZs). One instance = one AZ. ' +
-      'Multi-AZ standby stays in the same region. Read replicas can be same AZ, other AZ or other region. ' +
-      'Storage is EBS under the hood. No SSH, except RDS Custom.',
+    where: 'Runs in your VPC, in a DB subnet group (subnets in 2+ AZs). One instance = one AZ. Multi-AZ standby stays in the same region. Read replicas can be same AZ, other AZ or other region. No SSH, except RDS Custom.',
+    builtOn: {
+      text:
+        'A DB instance is a managed server. Its instance class (for example db.r6g.large) sets CPU and memory. ' +
+        'Data and logs sit on EBS volumes. Multi-AZ adds a standby with its own copy in another AZ. Backups are volume snapshots kept in S3.',
+      parts: [{ name: 'DB instance (managed server, instance class)' }, { name: 'EBS volumes', serviceId: 'ebs' }, { name: 'Standby instance (Multi-AZ)' }, { name: 'S3 (backups + snapshots)', serviceId: 's3' }],
+      diagrams: ['built-rds-underneath'],
+    },
     variants: [
       {
         title: 'Engines',
@@ -131,6 +135,11 @@ export const databaseServices: Service[] = [
     where:
       'Cluster runs in your VPC subnets (DB subnet group). One shared storage volume spans 3 AZs in one region. ' +
       'Part of the RDS family: same console, security and backups. Global Database stretches it to other regions.',
+    builtOn: {
+      text: 'DB instances only do the compute. All data lives in the one shared cluster volume. A new replica just connects to that volume, so no data is copied.',
+      parts: [{ name: 'DB instances (writer + replicas)' }, { name: 'Shared cluster volume (6 copies, 3 AZs)' }],
+      diagrams: ['aurora-endpoints'],
+    },
     variants: [
       {
         title: 'Endpoints (how apps connect)',
@@ -248,6 +257,11 @@ export const databaseServices: Service[] = [
     where:
       'Regional service, outside your VPC (reach it over the internet or a VPC endpoint). Data is copied across AZs for you. ' +
       'Global tables copy a table to other regions. DAX is the one part that runs in your VPC.',
+    builtOn: {
+      text: 'Global tables (default eventual mode) copy changes by reading each replica\'s DynamoDB Stream, so Streams stay on. DAX is a separate cluster of cache nodes.',
+      parts: [{ name: 'DynamoDB Streams' }, { name: 'DAX cache nodes' }, { name: 'VPC (for DAX)', serviceId: 'vpc' }],
+      diagrams: ['dynamodb-global-tables', 'dynamodb-dax'],
+    },
     variants: [
       {
         title: 'Capacity modes',
@@ -417,7 +431,13 @@ export const databaseServices: Service[] = [
     notes: 'Other Databases & Choosing a DB',
     touches: [{ scope: 'az', why: 'Data copied across 3 AZs, like Aurora' }],
     oneLine: 'Managed MongoDB-compatible document database. Stores, queries and indexes JSON. "Aurora for MongoDB".',
-    where: 'Cluster in your VPC subnets, one region. Same design as Aurora: storage copied across 3 AZs, grows by itself.',
+    where: 'Cluster in your VPC subnets, one region. Storage grows by itself.',
+    builtOn: {
+      text:
+        'Compute and storage are separate. Up to 16 instances share one cluster volume; only the primary writes. ' +
+        'The volume keeps 6 copies over 3 AZs, so even a single instance is durable.',
+      parts: [{ name: 'Instances (1 primary + up to 15 replicas)' }, { name: 'Cluster volume (6 copies, 3 AZs)' }],
+    },
     lookAlikes: [
       { name: 'Amazon DynamoDB', serviceId: 'dynamodb', diff: 'Also NoSQL, but AWS-only key-value API, serverless, no cluster. Pick DocumentDB when the app speaks MongoDB.' },
       { name: 'Amazon Aurora', serviceId: 'aurora', diff: 'Same cluster/storage design, but relational SQL.' },
@@ -451,7 +471,13 @@ export const databaseServices: Service[] = [
     notes: 'Other Databases & Choosing a DB',
     touches: [{ scope: 'az', why: 'Data copied across 3 AZs, read replicas in other AZs' }],
     oneLine: 'Managed graph database for highly connected data: users, friends, likes. Millisecond queries over billions of relationships.',
-    where: 'Cluster in your VPC subnets, one region. Data copied across 3 AZs. Up to 15 read replicas.',
+    where: 'Cluster in your VPC subnets, one region. Up to 15 read replicas.',
+    builtOn: {
+      text:
+        'Compute and storage are separate. Graph data lives in one cluster volume, copied across 3 AZs. ' +
+        'A new read replica just connects to that volume, so no data is copied.',
+      parts: [{ name: 'DB instances (writer + read replicas)' }, { name: 'Cluster volume (copies in 3 AZs)' }],
+    },
     variants: [
       {
         title: 'Features',

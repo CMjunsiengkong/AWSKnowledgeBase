@@ -72,6 +72,38 @@ export function SidePanel({ serviceId, focusVariant, onOpenDiagram }: { serviceI
               )}
             </section>
 
+            {s.builtOn && (
+              <section>
+                <h3>Built on (behind the scenes)</h3>
+                <p><T skip={s.short}>{s.builtOn.text}</T></p>
+                {s.builtOn.parts.length > 0 && (
+                  <div className="built-parts">
+                    {s.builtOn.parts.map((p) =>
+                      p.serviceId ? (
+                        <button key={p.name} className="built-chip is-link" onClick={() => select(p.serviceId!)}>{p.name}</button>
+                      ) : (
+                        <span key={p.name} className="built-chip">{p.name}</span>
+                      ),
+                    )}
+                  </div>
+                )}
+                {s.builtOn.diagrams && s.builtOn.diagrams.length > 0 && (
+                  <div className="thumbs built-thumbs">
+                  {s.builtOn.diagrams.map((id) => {
+                    const d = DIAGRAM_BY_ID.get(id);
+                    if (!d) return null;
+                    return (
+                      <button key={id} className="thumb" onClick={() => onOpenDiagram(id)} title="Open in a new tab">
+                        <div className="thumb-canvas"><DiagramCanvas diagram={d} interactive={false} /></div>
+                        <div className="thumb-title">{d.title}<span className="thumb-open">open in tab ↗</span></div>
+                      </button>
+                    );
+                  })}
+                  </div>
+                )}
+              </section>
+            )}
+
             {s.variants && s.variants.length > 0 && (
               <section>
                 <h3>Variants</h3>

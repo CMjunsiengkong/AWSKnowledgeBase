@@ -21,7 +21,7 @@ type ServiceData = { service: Service; selected: boolean; dim: boolean };
 type ScopeData = { box: BoxSpec; ghost?: string; ghostOf?: string; active: boolean };
 
 /** Short name, else the name without the "Amazon " / "AWS " prefix. */
-export const cardLabel = (s: Service) => s.short ?? s.name.replace(/^(Amazon|AWS) /, '');
+const cardLabel = (s: Service) => s.short ?? s.name.replace(/^(Amazon|AWS) /, '');
 
 function ServiceCard({ data }: NodeProps<Node<ServiceData>>) {
   const { service: s, selected, dim } = data;

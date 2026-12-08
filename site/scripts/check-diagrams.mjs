@@ -82,7 +82,7 @@ for (const d of mine) {
   const P = (m) => problems.push(`${d.id}: ${m}`);
   const svc = SERVICE_BY_ID.get(d.serviceId);
   if (!svc) P(`unknown service ${d.serviceId}`);
-  else if (!(svc.diagrams ?? []).includes(d.id)) P(`not listed in ${d.serviceId}.diagrams`);
+  else if (!(svc.diagrams ?? []).includes(d.id) && !(svc.builtOn?.diagrams ?? []).includes(d.id)) P(`not listed in ${d.serviceId}.diagrams or .builtOn.diagrams`);
   if (d.title.length > 70) P(`title over 70 chars`);
   const byId = new Map(d.nodes.map((n) => [n.id, n]));
   const cards = d.nodes.filter((n) => n.kind !== 'group');

@@ -20,6 +20,14 @@ export const storageServices: Service[] = [
       'A volume is locked to one AZ: a volume in us-east-1a cannot attach to an instance in us-east-1b. ' +
       'To move it to another AZ or region: take a snapshot, then create a new volume from it there. ' +
       'Normally one instance at a time; one instance can have many volumes.',
+    builtOn: {
+      text:
+        'Snapshots are stored in Amazon S3, in buckets you cannot see or open. ' +
+        'They are copied across all AZs in the region, so any AZ can make a new volume from them.',
+      parts: [
+        { name: 'Amazon S3 (hidden buckets)', serviceId: 's3' },
+      ],
+    },
     variants: [
       {
         title: 'Volume types',
@@ -102,6 +110,12 @@ export const storageServices: Service[] = [
     where:
       'A regional service. You reach it through mount targets: one per AZ, each in a subnet of your VPC. ' +
       'Standard (Regional) keeps data across many AZs. One Zone keeps it in one AZ. Linux only, not Windows.',
+    builtOn: {
+      text: 'EFS speaks the standard NFS v4 protocol (4.0 and 4.1). So Linux servers, containers and Lambda mount it like any network drive.',
+      parts: [
+        { name: 'NFS v4 protocol' },
+      ],
+    },
     variants: [
       {
         title: 'Performance mode (set at creation)',
@@ -192,6 +206,17 @@ export const storageServices: Service[] = [
     where:
       'The file system sits in your VPC subnets. Windows and ONTAP can be Single-AZ or Multi-AZ. ' +
       'Lustre is always in a single AZ. On-premises servers reach it over VPN or Direct Connect.',
+    builtOn: {
+      text: 'Each type is the real third-party file system, run by AWS for you. FSx for Lustre can link to an S3 bucket and read and write its data as files.',
+      parts: [
+        { name: 'Windows Server' },
+        { name: 'Lustre' },
+        { name: 'NetApp ONTAP' },
+        { name: 'OpenZFS' },
+        { name: 'Amazon S3 (Lustre link)', serviceId: 's3' },
+      ],
+      diagrams: ['fsx-lustre-s3'],
+    },
     variants: [
       {
         title: 'File system types',
@@ -271,6 +296,15 @@ export const storageServices: Service[] = [
     where:
       'The gateway runs in your data center: a VM (VMware, Hyper-V, Linux KVM, Nutanix AHV) or hardware. ' +
       'It can also run on EC2. It keeps a local cache for fast access; the main copy lives in AWS.',
+    builtOn: {
+      text: 'The data lands in normal AWS storage. File Gateway saves files as S3 objects. Volume Gateway keeps data in S3 with EBS snapshots. Tape Gateway archives to Glacier.',
+      parts: [
+        { name: 'Amazon S3', serviceId: 's3' },
+        { name: 'EBS snapshots', serviceId: 'ebs' },
+        { name: 'S3 Glacier / Deep Archive', serviceId: 's3' },
+      ],
+      diagrams: ['built-storage-gateway'],
+    },
     variants: [
       {
         title: 'Gateway types',
@@ -321,6 +355,16 @@ export const storageServices: Service[] = [
     where:
       'A regional service. Backups sit in a Backup Vault in the region. ' +
       'Plans can copy backups to other regions and other accounts for disaster recovery.',
+    builtOn: {
+      text:
+        'AWS Backup often uses a service\'s own backup underneath. An EC2 backup is an AMI built from EBS snapshots; FSx uses its built-in backups. ' +
+        'Backup adds plans, tags, vaults and cross-region copies on top.',
+      parts: [
+        { name: 'EBS snapshots', serviceId: 'ebs' },
+        { name: 'EC2 AMIs', serviceId: 'ec2' },
+        { name: 'FSx backups', serviceId: 'fsx' },
+      ],
+    },
     variants: [
       {
         title: 'Building blocks',
@@ -385,9 +429,16 @@ export const storageServices: Service[] = [
       { scope: 'onprem', why: 'Source or target database can be on-premises' },
     ],
     oneLine: 'Moves databases to (or from) AWS. The source stays up during the move; changes keep flowing.',
-    where:
-      'Runs on a replication instance (an EC2 instance managed by DMS) in your VPC, or as DMS Serverless. ' +
-      'Directions: on-prem to AWS, AWS to AWS, or AWS to on-prem.',
+    where: 'Runs on a replication instance in your VPC, or as DMS Serverless. Directions: on-prem to AWS, AWS to AWS, or AWS to on-prem.',
+    builtOn: {
+      text:
+        'A DMS replication instance is an EC2 instance that DMS creates in your VPC. ' +
+        'It reads the source, reshapes the data and writes it to the target. Multi-AZ adds a standby copy in another AZ.',
+      parts: [
+        { name: 'EC2 instance', serviceId: 'ec2' },
+        { name: 'VPC', serviceId: 'vpc' },
+      ],
+    },
     variants: [
       {
         title: 'Same or different engine',
@@ -582,9 +633,17 @@ export const storageServices: Service[] = [
       { scope: 'subnet-private', why: 'Staging and recovery EC2 instances run in your VPC' },
     ],
     oneLine: 'Keeps a live copy of your servers in AWS. If disaster strikes, fail over in minutes; fail back later.',
-    where:
-      'Regional. Agents on physical, virtual or cloud servers replicate disks block by block to a cheap staging area (small EC2 + EBS). ' +
-      'On failover it launches full-size instances. Was CloudEndure Disaster Recovery.',
+    where: 'Regional. Source servers can be physical, virtual or in another cloud. Was CloudEndure Disaster Recovery.',
+    builtOn: {
+      text:
+        'An agent on each source server copies disk blocks continuously as they are written. ' +
+        'They land in a staging area subnet in your account that uses cheap storage and little compute; on failover it launches EC2 recovery instances.',
+      parts: [
+        { name: 'Replication agent' },
+        { name: 'Staging area subnet', serviceId: 'vpc' },
+        { name: 'EC2 recovery instances', serviceId: 'ec2' },
+      ],
+    },
     variants: [
       {
         title: 'Recovery targets',
@@ -651,8 +710,16 @@ export const storageServices: Service[] = [
     ],
     oneLine: 'Copies large amounts of files into, out of, or between AWS storage, on a schedule. Keeps permissions and metadata.',
     where:
-      'A regional service. From on-prem or another cloud you need the DataSync agent (encrypted link to AWS). ' +
-      'Between AWS storage services no agent is needed.',
+      'A regional service. From on-prem storage you need the DataSync agent (encrypted link to AWS). ' +
+      'No agent between AWS storage services, or between S3 and object storage in other clouds (e.g. Google Cloud Storage, Azure Blob).',
+    builtOn: {
+      text:
+        'To or from on-prem storage, DataSync uses an agent: a VM appliance you deploy next to your storage. ' +
+        'Between AWS storage services in one account, no agent is needed.',
+      parts: [
+        { name: 'DataSync agent (VM)' },
+      ],
+    },
     variants: [
       {
         title: 'Sources and destinations',
