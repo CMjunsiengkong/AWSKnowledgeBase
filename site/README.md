@@ -46,6 +46,12 @@ Icons come from the official AWS Architecture Icons pack (July 2026), unzipped t
 - Every service on the map has a panel. Some services are in the exam guide but not in the notes (e.g. Bedrock; `status: 'grey'` in the data). Their card looks normal; their panel is short, from AWS docs, and says so at the top.
 - "Built on (behind the scenes)" panel section, after "Where it lives": what a service is made of underneath (e.g. Beanstalk = a CloudFormation stack). Only facts AWS documents. Data field `builtOn`. Diagrams drawn for it have ids starting `built-` and show only here; it can also reuse an existing design diagram.
 - Current AWS names are shown, with old names in brackets.
+- Writing style: the reader may have no background. Sentences stay short (about 10 words), but never by cutting meaning:
+  - Name the thing: "the ENI", not "one" or "it" pointing back to an earlier sentence.
+  - State facts as facts: "When you attach X, Y happens", not "Attach X and Y happens".
+  - Keep linking words (because, so, when, instead) and the contrast ("one per subnet + security group, not one per function").
+  - Paragraphs (one-liner, where it lives, built on, diagram captions) use full sentences.
+  - Table notes, look-alike lines and tips may stay short, with the same fixes. Tips follow "If the question says X, pick Y (because Z)".
 - "Open my notes" opens the service's note in Obsidian by its full file path. Any registered vault that holds the file works. The path is worked out from where `index.html` is opened (the notes folder next to `site/`), so moving the whole repo needs no change. To point somewhere else, set `VITE_NOTES_DIR=/full/path/to/notes` in `site/.env.local` (git-ignored) and rebuild; note the path then ends up inside the built `index.html`.
 - The Region, AZ and Edge box headers open the AWS Global Infrastructure panel. The VPC header opens the VPC panel.
 - Search (press `/`) finds services, short names, other names, and variant rows. A variant hit opens its service and highlights the row.

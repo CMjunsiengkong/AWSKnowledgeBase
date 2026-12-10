@@ -10,8 +10,9 @@ export const vpcDiagrams: Diagram[] = [
     serviceId: 'vpc',
     title: 'Public + private subnets, one NAT gateway per AZ',
     caption:
-      'The private route table sends 0.0.0.0/0 to the NAT gateway in the same AZ. The public route table sends 0.0.0.0/0 to the internet gateway. ' +
-      'Each AZ has its own NAT gateway, so losing one AZ does not cut the other off. Nobody on the internet can start a connection to the private instances.',
+      'The private route table sends 0.0.0.0/0 (all internet traffic) to the NAT gateway in the same AZ. The public route table sends 0.0.0.0/0 to the internet gateway. ' +
+      'Each AZ has its own NAT gateway, so if one AZ fails, the other AZ still reaches the internet. ' +
+      'Nobody on the internet can start a connection to the private instances.',
     nodes: [
       I('net', 400, 0, 'Res_Internet', 'Internet'),
       I('igw', 400, 150, IGW, 'Internet gateway', 'one per VPC', { spans: true }),
@@ -40,9 +41,9 @@ export const vpcDiagrams: Diagram[] = [
     serviceId: 'vpc',
     title: 'Bastion host: SSH into a private server',
     caption:
-      'You SSH to the bastion in the public subnet, then from there to the private server over its private IP. ' +
+      'You SSH to the bastion host in the public subnet. From the bastion host, you SSH to the private server over its private IP. ' +
       'Lock the bastion\'s port 22 to your company IP range, never 0.0.0.0/0. The private server allows port 22 only from the bastion\'s security group. ' +
-      'It still has no internet access until you add a NAT gateway.',
+      'The private server still has no internet access until you add a NAT gateway.',
     nodes: [
       I('you', 0, 250, 'Res_Users', 'You', 'company IP 203.0.113.0/24'),
       G('vpc', 'vpc', 290, 40, 870, 400, 'VPC'),
@@ -64,8 +65,9 @@ export const vpcDiagrams: Diagram[] = [
     serviceId: 'vpc',
     title: 'Gateway endpoint: private path to S3 and DynamoDB',
     caption:
-      'The route table sends S3 (or DynamoDB) traffic to a gateway endpoint, so it never leaves the AWS network. It is free and needs no NAT. ' +
-      'Without it, private instances go NAT gateway -> internet gateway -> public S3 endpoint, and you pay NAT data charges. ' +
+      'The route table sends S3 (or DynamoDB) traffic to a gateway endpoint, so the traffic never leaves the AWS network. A gateway endpoint is free and needs no NAT. ' +
+      'Without a gateway endpoint, private instances reach S3 through the NAT gateway, then the internet gateway, then the public S3 endpoint. ' +
+      'Then you pay NAT data charges. ' +
       'For other services, or for access from on-premises, use an interface endpoint (PrivateLink).',
     nodes: [
       G('region', 'region', 0, 0, 960, 470, 'Region'),
@@ -83,14 +85,15 @@ export const vpcDiagrams: Diagram[] = [
       E('gwe', 'ddb'),
     ],
   },
+  // ---------------- Built on (behind the scenes) ----------------
   {
     id: 'built-vpc-endpoints',
     serviceId: 'vpc',
     title: 'What a VPC endpoint really is: an ENI, or a route table line',
     caption:
-      'An interface endpoint is a network card (ENI) with a private IP from your subnet. DNS sends the service name to that IP. ' +
-      'A gateway endpoint has no card at all: it is a route in your route table, with the S3 or DynamoDB prefix list as the destination. ' +
-      'Exam hint: interface endpoint = ENI, paid, PrivateLink. Gateway endpoint = route, free, S3 and DynamoDB only.',
+      'An interface endpoint is a network card (ENI) with a private IP from your subnet. DNS points the service name to that private IP. ' +
+      'A gateway endpoint has no network card at all. A gateway endpoint is a route in your route table, with the S3 or DynamoDB prefix list as the destination. ' +
+      'Exam hint: an interface endpoint is an ENI, is paid, and uses PrivateLink. A gateway endpoint is a route, is free, and works for S3 and DynamoDB only.',
     nodes: [
       G('region', 'region', 0, 0, 1060, 560, 'Region'),
       G('vpc', 'vpc', 25, 40, 720, 490, 'VPC'),
@@ -110,6 +113,32 @@ export const vpcDiagrams: Diagram[] = [
       E('rt', 'gwe'),
       E('gwe', 's3'),
       E('gwe', 'ddb'),
+    ],
+  },
+  {
+    id: 'built-vpc-nat-gateway',
+    serviceId: 'vpc',
+    title: 'What a NAT gateway really is: a network card and an Elastic IP',
+    caption:
+      'A public NAT gateway is a managed box in one public subnet of one AZ. The NAT gateway gets a network card (ENI) with a private IP, and an Elastic IP. ' +
+      'The private route table sends 0.0.0.0/0 to the NAT gateway. ' +
+      'The NAT gateway swaps the private source IP for its Elastic IP and sends the packet to the internet gateway. ' +
+      'Replies come back the same way, but nobody on the internet can start a connection in. ' +
+      'Exam hint: one NAT gateway lives in one AZ. For high availability, put one NAT gateway in each AZ.',
+    nodes: [
+      G('vpc', 'vpc', 0, 0, 975, 340, 'VPC 10.0.0.0/16'),
+      G('priv', 'private', 25, 50, 320, 260, 'Private subnet 10.0.11.0/24'),
+      G('pub', 'public', 460, 50, 280, 260, 'Public subnet 10.0.1.0/24'),
+      I('ec2', 100, 130, EC2, 'EC2', 'private IP 10.0.11.5', { w: 170 }),
+      I('nat', 490, 130, 'Res_Amazon-VPC_NAT-Gateway', 'NAT gateway', 'ENI 10.0.1.9 + Elastic IP 203.0.113.7', { w: 220, tone: 'good' }),
+      I('igw', 900, 130, IGW, 'Internet gateway', undefined, { spans: true }),
+      I('net', 1210, 130, 'Res_Internet', 'Internet', 'sees 203.0.113.7 only', { w: 170 }),
+      N('n', 0, 390, 975, 'Private route: 0.0.0.0/0 -> NAT gateway. Public route: 0.0.0.0/0 -> internet gateway.'),
+    ],
+    edges: [
+      E('ec2', 'nat', '1. out'),
+      E('nat', 'igw', '2. as Elastic IP'),
+      E('igw', 'net', '3. to the internet'),
     ],
   },
 ];

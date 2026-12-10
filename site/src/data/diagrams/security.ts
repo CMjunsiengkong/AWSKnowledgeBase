@@ -30,9 +30,10 @@ export const securityDiagrams: Diagram[] = [
     serviceId: 'iam',
     title: 'EC2 instance role: temporary credentials, no access keys',
     caption:
-      'Attach an IAM role to the instance through an instance profile. STS gives the instance temporary credentials, and the SDK reads them from instance metadata and refreshes them on its own. ' +
-      'Nothing secret sits on the disk or in the code. Hard-coded access keys are long-term and leak easily. ' +
-      'Exam hint: "an app on EC2 needs to reach S3 or DynamoDB" -> IAM role, never access keys.',
+      'You attach an IAM role to the instance through an instance profile. STS gives the instance temporary credentials. ' +
+      'The SDK reads the credentials from instance metadata and refreshes them on its own. Nothing secret sits on the disk or in the code. ' +
+      'Hard-coded access keys are long-term and leak easily. ' +
+      'Exam hint: if the question says "an app on EC2 needs to reach S3 or DynamoDB", pick an IAM role, never access keys.',
     nodes: [
       I('sts', 0, 280, STS, 'AWS STS', 'issues temp credentials'),
       I('role', 0, 60, ROLE, 'IAM role', 'trust EC2 + S3 read policy', { w: 180 }),
@@ -56,9 +57,10 @@ export const securityDiagrams: Diagram[] = [
     serviceId: 'iam',
     title: 'Cross-account access: assume a role in another account',
     caption:
-      'A user in account A calls STS AssumeRole with the ARN of a role in account B. The role\'s trust policy says who may assume it; its permission policy says what it may do. ' +
-      'STS returns temporary credentials, and the user then works in account B as that role. ' +
-      'Assuming a role means giving up your own permissions for that session. A resource policy (such as an S3 bucket policy) lets you keep them.',
+      'A user in account A calls STS AssumeRole with the ARN of a role in account B. ' +
+      'The role\'s trust policy says who may assume the role. The role\'s permission policy says what the role may do. ' +
+      'STS returns temporary credentials. The user then works in account B as that role. ' +
+      'When you assume a role, you give up your own permissions for that session. A resource policy (such as an S3 bucket policy) lets you keep your own permissions.',
     nodes: [
       G('a', 'plain', 0, 0, 280, 180, 'Account A (1111...)'),
       I('user', 50, 50, 'Res_User', 'Developer', 'allowed: sts:AssumeRole', { w: 180 }),
@@ -84,9 +86,11 @@ export const securityDiagrams: Diagram[] = [
     serviceId: 'iam',
     title: 'Policy evaluation: how AWS decides allow or deny',
     caption:
-      'Every request starts as deny. An explicit Deny in any policy ends it at once. Then an SCP must allow it, a resource policy may allow it, the identity policy must allow it, and a permission boundary and session policy (if present) must allow it too. ' +
+      'Every request starts as deny. If any policy has an explicit Deny, the request is denied at once. ' +
+      'Otherwise, an SCP must allow the request, and a resource policy may allow it. The identity policy must allow the request. ' +
+      'A permission boundary and a session policy, if present, must allow the request too. ' +
       'If any needed allow is missing, the answer is an implicit deny. ' +
-      'Exam hint: explicit Deny always wins; boundaries and SCPs only limit, they never grant.',
+      'Exam hint: an explicit Deny always wins. Boundaries and SCPs only limit; they never grant.',
     nodes: [
       I('req', 0, 0, 'Res_User', 'Request', 'e.g. sqs:DeleteQueue'),
       I('s1', 240, 0, PERM, 'Explicit Deny?', 'in any policy', { w: 170 }),
@@ -121,9 +125,10 @@ export const securityDiagrams: Diagram[] = [
     serviceId: 'identity-center',
     title: 'IAM Identity Center: one login for all accounts and apps',
     caption:
-      'Users come from an identity source: Active Directory or an external IdP over SAML 2.0 (or the built-in store). Staff sign in once to the Identity Center portal. ' +
-      'Permission sets decide what they get in each account; Identity Center creates a matching IAM role in every chosen account. The same login also opens SAML business apps. ' +
-      'Exam hint: "one login for many AWS accounts" -> IAM Identity Center.',
+      'Users come from an identity source: Active Directory, an external IdP (identity provider) over SAML 2.0, or the built-in store. ' +
+      'Staff sign in once to the Identity Center portal. Permission sets decide what staff get in each account. ' +
+      'Identity Center creates a matching IAM role in every chosen account. The same login also opens SAML business apps. ' +
+      'Exam hint: if the question says "one login for many AWS accounts", pick IAM Identity Center.',
     nodes: [
       I('ad', 0, 0, 'Res_AWS-Directory-Service_AWS-Managed-Microsoft-AD', 'Active Directory', 'Managed AD or on-prem AD', { w: 190 }),
       I('idp', 0, 180, 'Res_SAML-token', 'External IdP', 'Okta / Entra ID, SAML 2.0', { w: 190 }),
@@ -154,8 +159,10 @@ export const securityDiagrams: Diagram[] = [
     serviceId: 'organizations',
     title: 'OUs and an SCP that blocks other regions',
     caption:
-      'The management account owns the organization. Accounts sit in OUs (here Prod and Dev). An SCP on the Dev OU denies every region except ap-southeast-1, so even admins in those accounts cannot launch in us-east-1. ' +
-      'SCPs never grant anything and never apply to the management account. An allow must exist at every level, and a deny at any level wins.',
+      'The management account owns the organization. Accounts sit in OUs (here Prod and Dev). ' +
+      'An SCP on the Dev OU denies every region except ap-southeast-1. So even admins in the Dev accounts cannot launch in us-east-1. ' +
+      'SCPs never grant anything, and SCPs never apply to the management account. ' +
+      'An allow must exist at every level, and a deny at any level wins.',
     nodes: [
       G('org', 'cloud', 0, 0, 980, 580, 'AWS Organization'),
       I('mgmt', 60, 60, MGMT, 'Management account', 'SCPs never apply here', { w: 190 }),
@@ -184,9 +191,10 @@ export const securityDiagrams: Diagram[] = [
     serviceId: 'organizations',
     title: 'Central logging: org trail + Config into a log archive account',
     caption:
-      'An organization trail, made in the management account, records API calls in every member account. AWS Config records resource changes in each account. ' +
-      'Both deliver to one S3 bucket in a separate log archive account, so nobody in a member account can edit or delete the logs. ' +
-      'Exam hint: "audit all accounts in one place" -> organization trail to a central bucket.',
+      'An organization trail is made in the management account. The organization trail records API calls in every member account. ' +
+      'AWS Config records resource changes in each account. ' +
+      'Both deliver to one S3 bucket in a separate log archive account. Because the bucket is in a separate account, nobody in a member account can edit or delete the logs. ' +
+      'Exam hint: if the question says "audit all accounts in one place", pick an organization trail to a central bucket.',
     nodes: [
       G('org', 'cloud', 0, 0, 1220, 480, 'AWS Organization'),
       G('mem', 'plain', 40, 60, 240, 380, 'Member accounts'),
@@ -213,9 +221,11 @@ export const securityDiagrams: Diagram[] = [
     serviceId: 'control-tower',
     title: 'Control Tower landing zone: accounts, OUs and controls',
     caption:
-      'Control Tower builds a landing zone on top of AWS Organizations. It makes a Security OU with a Log Archive account (all logs) and an Audit account (security team). ' +
-      'Account Factory creates new, pre-configured accounts. Preventive controls are SCPs that block actions; detective controls are AWS Config rules that flag drift. ' +
-      'Exam hint: "set up and govern many accounts with best practices" -> Control Tower.',
+      'Control Tower builds a landing zone (a ready-made multi-account setup) on top of AWS Organizations. ' +
+      'Control Tower makes a Security OU with two accounts: a Log Archive account (holds all logs) and an Audit account (for the security team). ' +
+      'Account Factory creates new, pre-configured accounts. ' +
+      'Preventive controls are SCPs that block actions. Detective controls are AWS Config rules that flag drift (resources that no longer match the rules). ' +
+      'Exam hint: if the question says "set up and govern many accounts with best practices", pick Control Tower.',
     nodes: [
       G('org', 'cloud', 0, 0, 1150, 660, 'Landing zone (AWS Organization)'),
       G('mg', 'plain', 20, 50, 220, 426, 'Management account'),
@@ -245,8 +255,9 @@ export const securityDiagrams: Diagram[] = [
     title: 'AD Connector vs AWS Managed Microsoft AD',
     caption:
       'AD Connector is only a proxy: logins go back to the on-prem AD, and no users are stored in AWS. ' +
-      'AWS Managed Microsoft AD is a real AD in your VPC. It can have a trust with the on-prem AD, and EC2 Windows, RDS SQL Server and FSx for Windows join its domain. ' +
-      'Exam hint: proxy only -> AD Connector; users in the cloud or a trust -> Managed Microsoft AD; no on-prem AD and simple needs -> Simple AD.',
+      'AWS Managed Microsoft AD is a real AD in your VPC. Managed Microsoft AD can have a trust with the on-prem AD. ' +
+      'EC2 Windows, RDS SQL Server and FSx for Windows join the Managed Microsoft AD domain. ' +
+      'Exam hint: if the question says proxy only, pick AD Connector. If users live in the cloud or you need a trust, pick Managed Microsoft AD. If there is no on-prem AD and needs are simple, pick Simple AD.',
     nodes: [
       G('dc', 'onprem', 0, 50, 230, 186, 'Corporate data center'),
       I('onad', 40, 100, 'Res_Servers', 'On-prem AD', 'corp.example.com'),
@@ -274,9 +285,10 @@ export const securityDiagrams: Diagram[] = [
     serviceId: 'cognito',
     title: 'Cognito user pool: sign in, then call the API with a JWT',
     caption:
-      'App users sign in to a Cognito user pool (password, MFA, or Google / SAML federation) and get JWT tokens. ' +
-      'The app sends the token with each call. API Gateway checks it with a Cognito authorizer; an ALB can run the Cognito login itself with an authenticate rule. ' +
-      'Exam hint: user pool = who you are (sign-in). It gives no AWS credentials.',
+      'App users sign in to a Cognito user pool (password, MFA, or Google / SAML federation). The user pool returns JWT tokens (signed login tokens). ' +
+      'The app sends the token with each call. API Gateway checks the token with a Cognito authorizer. ' +
+      'An ALB can also run the Cognito login itself, with an authenticate rule. ' +
+      'Exam hint: a user pool answers "who are you" (sign-in). A user pool gives no AWS credentials.',
     nodes: [
       I('idp', 0, 0, 'Res_SAML-token', 'Google / SAML IdP', 'federated sign-in', { w: 170 }),
       I('users', 0, 260, 'Res_Mobile-client', 'App users', 'web / mobile'),
@@ -302,9 +314,9 @@ export const securityDiagrams: Diagram[] = [
     serviceId: 'cognito',
     title: 'Cognito identity pool: temporary AWS credentials per user',
     caption:
-      'The app logs in to the user pool and gets a token. It trades that token at the identity pool for temporary IAM credentials (through STS). ' +
-      'The IAM role uses the user\'s identity ID in its policy, so alice can only reach her own S3 prefix and her own DynamoDB items. ' +
-      'Exam hint: app users need direct access to S3 or DynamoDB -> identity pool. Never ship AWS keys in an app.',
+      'The app logs in to the user pool and gets a token. The app trades that token at the identity pool for temporary IAM credentials (through STS). ' +
+      'The IAM role\'s policy uses the user\'s identity ID. So alice can only reach her own S3 prefix and her own DynamoDB items. ' +
+      'Exam hint: if app users need direct access to S3 or DynamoDB, pick an identity pool. Never ship AWS keys in an app.',
     nodes: [
       I('app', 0, 220, 'Res_Mobile-client', 'Mobile app', 'signed in as alice'),
       I('up', 300, 40, COGNITO, 'Cognito user pool', 'returns a token', { w: 180 }),
@@ -329,9 +341,10 @@ export const securityDiagrams: Diagram[] = [
     serviceId: 'kms',
     title: 'Envelope encryption with a KMS data key',
     caption:
-      'The app calls GenerateDataKey. KMS returns a plaintext data key and the same key encrypted under the KMS key. ' +
-      'The app encrypts the data locally with the plaintext key, then throws that key away and stores the encrypted key next to the data. ' +
-      'To read it, the app sends the encrypted key to KMS Decrypt. The KMS key itself never leaves KMS. Exam hint: data over 4 KB -> envelope encryption.',
+      'The app calls GenerateDataKey. KMS returns two things: a plaintext data key, and the same data key encrypted under the KMS key. ' +
+      'The app encrypts the data locally with the plaintext data key. Then the app throws the plaintext data key away, and stores the encrypted data key next to the data. ' +
+      'To read the data, the app sends the encrypted data key to KMS Decrypt. The KMS key itself never leaves KMS. ' +
+      'Exam hint: if the data is over 4 KB, use envelope encryption (because KMS Encrypt accepts at most 4 KB).',
     nodes: [
       I('app', 0, 160, APP, 'Your app', 'AWS Encryption SDK'),
       I('kms', 280, 0, KMS, 'KMS key', 'never leaves KMS', { w: 170 }),
@@ -352,8 +365,10 @@ export const securityDiagrams: Diagram[] = [
     serviceId: 'kms',
     title: 'Move an encrypted snapshot to another region or account',
     caption:
-      'KMS keys belong to one region. To move an encrypted EBS volume, snapshot it, then copy the snapshot to region B and re-encrypt it with a KMS key in region B. Restore a new volume there. ' +
-      'To share with another account, the snapshot must use a customer managed key whose key policy lets that account use it; the other account then copies it with its own key. RDS snapshots work the same way.',
+      'KMS keys belong to one region. To move an encrypted EBS volume, first take a snapshot. ' +
+      'Then copy the snapshot to region B, and re-encrypt the copy with a KMS key in region B. Then restore a new volume from the copy in region B. ' +
+      'To share the snapshot with another account, the snapshot must use a customer managed key. That key\'s policy must let the other account use the key. ' +
+      'The other account then copies the snapshot with its own key. RDS snapshots work the same way.',
     nodes: [
       G('ra', 'region', 0, 0, 460, 420, 'Region A (ap-southeast-1)'),
       I('vol', 270, 70, 'Res_Amazon-Elastic-Block-Store_Volume', 'EBS volume', 'encrypted, key A'),
@@ -383,9 +398,10 @@ export const securityDiagrams: Diagram[] = [
     serviceId: 'cloudhsm',
     title: 'CloudHSM cluster across 2 AZs, used by KMS and your app',
     caption:
-      'CloudHSM gives you dedicated, single-tenant HSMs in your VPC. Put at least two in different AZs; they sync keys, and the client can use any of them. ' +
-      'Your app talks to them with the CloudHSM client. A KMS custom key store can keep KMS keys in your cluster, so S3, EBS and RDS can use them. ' +
-      'You manage the keys and HSM users; AWS cannot see the keys. IAM only controls the cluster itself.',
+      'CloudHSM gives you dedicated, single-tenant HSMs (hardware security modules) in your VPC. Put at least two HSMs in different AZs. ' +
+      'The HSMs sync keys with each other, and the client can use any HSM in the cluster. Your app talks to the HSMs with the CloudHSM client. ' +
+      'A KMS custom key store can keep KMS keys in your cluster, so S3, EBS and RDS can use those keys. ' +
+      'You manage the keys and HSM users, and AWS cannot see the keys. IAM only controls the cluster itself.',
     nodes: [
       G('region', 'region', 0, 0, 1030, 526, 'Region'),
       G('vpc', 'vpc', 20, 40, 600, 446, 'Your VPC'),
@@ -413,9 +429,9 @@ export const securityDiagrams: Diagram[] = [
     serviceId: 'acm',
     title: 'ACM certificates on CloudFront and an ALB',
     caption:
-      'Users connect over HTTPS. The ALB uses an ACM certificate from its own region; CloudFront can only use one from us-east-1. ' +
-      'Public ACM certificates are free and renew themselves (easiest with DNS validation). Imported certificates do not renew. ' +
-      'You cannot install an ACM public certificate on an EC2 instance; let the load balancer end TLS.',
+      'Users connect over HTTPS. The ALB uses an ACM certificate from the ALB\'s own region. CloudFront can only use a certificate from us-east-1. ' +
+      'Public ACM certificates are free and renew themselves (renewal is easiest with DNS validation). Imported certificates do not renew. ' +
+      'You cannot install an ACM public certificate on an EC2 instance. Instead, let the load balancer end TLS.',
     nodes: [
       I('users', 0, 320, 'Res_Users', 'Users', 'browsers'),
       I('cf', 350, 60, 'Arch_Amazon-CloudFront', 'CloudFront', 'HTTPS at the edge'),
@@ -444,9 +460,10 @@ export const securityDiagrams: Diagram[] = [
     serviceId: 'secrets-manager',
     title: 'Secrets Manager: DB password with automatic rotation',
     caption:
-      'The app reads the database password from Secrets Manager at run time, so nothing sits in code. ' +
-      'On a schedule, a rotation Lambda makes a new password, sets it in RDS and saves it as the new secret version. KMS encrypts the secret. ' +
-      'A replica in another region helps disaster recovery. Exam hint: rotation or RDS integration -> Secrets Manager, not Parameter Store.',
+      'The app reads the database password from Secrets Manager at run time, so no password sits in code. ' +
+      'On a schedule, a rotation Lambda makes a new password. The rotation Lambda sets the new password in RDS, and saves the new password as the new secret version. ' +
+      'KMS encrypts the secret. A replica secret in another region helps disaster recovery. ' +
+      'Exam hint: if the question says rotation or RDS integration, pick Secrets Manager, not Parameter Store.',
     nodes: [
       G('ra', 'region', 0, 0, 800, 520, 'Region A'),
       I('app', 40, 180, EC2, 'App', 'no password in code'),
@@ -473,8 +490,9 @@ export const securityDiagrams: Diagram[] = [
     serviceId: 'guardduty',
     title: 'GuardDuty finding -> EventBridge -> auto response',
     caption:
-      'GuardDuty reads CloudTrail events, VPC Flow Logs and DNS logs by itself, with no agent. Machine learning and threat lists turn odd activity into a finding, such as crypto mining. ' +
-      'Each finding is an EventBridge event. A rule can run Lambda to isolate the instance and notify the team through SNS.',
+      'GuardDuty reads CloudTrail events, VPC Flow Logs and DNS logs by itself, with no agent. ' +
+      'Machine learning and threat lists turn odd activity into a finding, such as crypto mining. ' +
+      'Each finding becomes an EventBridge event. An EventBridge rule can run Lambda to isolate the instance, and notify the team through SNS.',
     nodes: [
       I('ct', 0, 0, 'Arch_AWS-CloudTrail', 'CloudTrail events', 'API calls, S3 data events', { w: 170 }),
       I('fl', 0, 170, 'Res_Amazon-VPC_Flow-Logs', 'VPC Flow Logs', 'odd traffic, bad IPs', { w: 170 }),
@@ -506,8 +524,9 @@ export const securityDiagrams: Diagram[] = [
     title: 'Inspector: continuous scans of EC2, ECR images and Lambda',
     caption:
       'Inspector scans EC2 instances (through the SSM agent), container images in ECR (on push) and Lambda functions. ' +
-      'It finds known CVEs in packages and, for EC2, unintended network reachability. Scans re-run when the CVE database changes, and each finding gets a risk score. ' +
-      'Findings go to Security Hub and EventBridge. Exam hint: Inspector covers only these three, not S3 or RDS.',
+      'Inspector finds known CVEs in packages. For EC2, Inspector also finds unintended network reachability. ' +
+      'Scans re-run when the CVE database changes, and each finding gets a risk score. ' +
+      'Findings go to Security Hub and EventBridge. Exam hint: Inspector covers only EC2, ECR images and Lambda, not S3 or RDS.',
     nodes: [
       I('ec2', 0, 0, EC2, 'EC2 instances', 'via SSM agent'),
       I('ecr', 0, 170, 'Res_Amazon-Elastic-Container-Registry_Image', 'ECR images', 'scanned on push'),
@@ -534,9 +553,10 @@ export const securityDiagrams: Diagram[] = [
     serviceId: 'macie',
     title: 'Macie: find PII in S3 buckets and alert',
     caption:
-      'Macie scans the S3 buckets you choose, using machine learning and pattern matching. When it finds sensitive data such as credit card numbers or passport IDs, it creates a finding. ' +
-      'Findings go to EventBridge, where a rule can alert the data owner through SNS or start a Lambda fix. They can also go to Security Hub. ' +
-      'Exam hint: "find PII in S3" -> Macie.',
+      'Macie scans the S3 buckets you choose, using machine learning and pattern matching. ' +
+      'When Macie finds sensitive data, such as credit card numbers or passport IDs, Macie creates a finding. ' +
+      'Findings go to EventBridge. An EventBridge rule can alert the data owner through SNS, or start a Lambda fix. Findings can also go to Security Hub. ' +
+      'Exam hint: if the question says "find PII in S3", pick Macie.',
     nodes: [
       I('b1', 0, 40, BUCKET, 'customer-uploads', 'S3 bucket'),
       I('b2', 0, 220, BUCKET, 'app-exports', 'S3 bucket'),
@@ -562,9 +582,10 @@ export const securityDiagrams: Diagram[] = [
     serviceId: 'iam',
     title: 'Behind roles and federation: AWS STS hands out temporary keys',
     caption:
-      'Many features give out AWS keys, but they all get them from the same place: AWS STS (Security Token Service). ' +
+      'Many features give out AWS keys, but they all get the keys from the same place: AWS STS (Security Token Service). ' +
       'An EC2 role, a role switch into another account, an Identity Center sign-in, a Cognito identity pool and SAML / OIDC federation all end with STS returning temporary keys. ' +
-      'The keys expire by themselves, so nothing long-term is stored. Exam hint: "no long-term access keys" -> use a role, which means STS temporary credentials.',
+      'The keys expire by themselves, so nothing long-term is stored. ' +
+      'Exam hint: if the question says "no long-term access keys", use a role. A role means STS temporary credentials.',
     nodes: [
       I('ec2', 0, 0, EC2, 'EC2 instance role', 'via instance profile', { w: 180 }),
       I('xacct', 0, 150, 'Res_User', 'Cross-account user', 'calls AssumeRole', { w: 180 }),
@@ -591,9 +612,11 @@ export const securityDiagrams: Diagram[] = [
     serviceId: 'kms',
     title: 'Behind AWS encryption: services ask KMS, KMS keys sit in HSMs',
     caption:
-      'S3, EBS, RDS and Secrets Manager do not encrypt with the KMS key directly. They ask KMS for a data key, encrypt your data with it, and keep only the encrypted copy of that data key (envelope encryption). ' +
-      'Parameter Store SecureString also uses KMS (standard parameters directly, advanced ones with a data key). The KMS key itself lives in AWS-run HSMs and never leaves KMS unencrypted. ' +
-      'Exam hint: encryption at rest for S3, EBS, RDS or secrets -> a KMS key, with envelope encryption under the hood.',
+      'S3, EBS, RDS and Secrets Manager do not encrypt your data with the KMS key directly. ' +
+      'Instead, each service asks KMS for a data key, and encrypts your data with that data key. The service keeps only the encrypted copy of the data key (envelope encryption). ' +
+      'Parameter Store SecureString also uses KMS: standard parameters are encrypted by KMS directly, and advanced parameters use a data key. ' +
+      'The KMS key itself lives in AWS-run HSMs and never leaves KMS unencrypted. ' +
+      'Exam hint: for encryption at rest on S3, EBS, RDS or secrets, pick a KMS key. Envelope encryption runs under the hood.',
     nodes: [
       I('s3', 0, 0, S3, 'S3 (SSE-KMS)', 'data key per object', { w: 180 }),
       I('ebs', 0, 140, 'Arch_Amazon-Elastic-Block-Store', 'EBS volume', 'data key per volume', { w: 180 }),
@@ -611,6 +634,334 @@ export const securityDiagrams: Diagram[] = [
       E('sm', 'kms', undefined, { from: 'r', to: 'l' }),
       E('ps', 'kms', 'Encrypt / data key', { from: 'r', to: 'l' }),
       E('kms', 'hsm', 'protected by'),
+    ],
+  },
+  {
+    id: 'built-iam-request-check',
+    serviceId: 'iam',
+    title: 'Behind every AWS API call: IAM checks the request',
+    caption:
+      'Every AWS API call is signed with your keys (Signature Version 4). The service checks the signature to learn who you are. ' +
+      'Then the service builds the request context: who, which action, which resource, and conditions such as source IP, MFA and time. ' +
+      'The service reads every policy that applies: SCPs and RCPs (resource control policies), resource-based, identity-based, permissions boundary and session policy. ' +
+      'The default is deny, and an explicit Deny always wins. ' +
+      'This check runs on every request, so a policy change applies to the next calls. IAM is eventually consistent, so allow a short delay. ' +
+      'IAM also records when each service was last used. IAM Access Advisor shows this last-used data for up to 400 days. ' +
+      'Exam hint: if no policy allows the call, the result is an implicit deny. Any explicit Deny beats every Allow.',
+    nodes: [
+      I('caller', 0, 200, 'Res_User', 'Your app or CLI', 'signs the call (SigV4)', { w: 170 }),
+      I('auth', 290, 200, 'Res_Authenticated-User', 'Service endpoint', 'checks signature = who', { w: 180 }),
+      I('ctx', 590, 200, 'Res_Document', 'Request context', 'who, action, resource, IP, MFA, time', { w: 210, h: 110 }),
+      I('eval', 920, 200, PERM, 'Evaluate policies', 'default deny, Deny wins', { w: 190 }),
+      I('allow', 1230, 60, 'Res_Authenticated-User', 'ALLOW', 'call goes ahead', { tone: 'good' }),
+      I('deny', 1230, 340, 'Res_Firewall', 'DENY', 'explicit or implicit', { tone: 'bad' }),
+      I('pol', 890, 440, PERM, 'All policies that apply', 'SCP, RCP, resource, identity, boundary, session', { w: 250, h: 110 }),
+      I('adv', 590, 440, 'Res_Logs', 'Last accessed data', 'IAM Access Advisor, 400 days', { w: 210 }),
+      N('n', 0, 440, 420, 'Checked on every call. A policy change applies to the next calls, after a short delay.'),
+    ],
+    edges: [
+      E('caller', 'auth', '1. signed call'),
+      E('auth', 'ctx', '2. who'),
+      E('ctx', 'eval', '3. check'),
+      E('pol', 'eval', 'reads all', { from: 't', to: 'b' }),
+      E('eval', 'allow', 'allowed', { tone: 'good' }),
+      E('eval', 'deny', 'denied', { tone: 'bad' }),
+      E('ctx', 'adv', 'records use', { dashed: true, from: 'b', to: 't' }),
+    ],
+  },
+  {
+    id: 'built-iam-access-analyzer',
+    serviceId: 'iam',
+    title: 'Behind IAM Access Analyzer: math on your resource policies',
+    caption:
+      'You make an analyzer in a Region and pick a zone of trust: your account or your whole organization. ' +
+      'The analyzer reads resource-based policies, such as S3 bucket policies, ACLs and access points, role trust policies, KMS key policies, and policies on Lambda, SQS, SNS and Secrets Manager. ' +
+      'Automated reasoning (the Zelkova engine) proves what every possible request could reach. The analyzer does not sample real traffic. ' +
+      'Any access from outside the zone of trust, or from the public, becomes a finding. The S3 console shows the same results, as IAM Access Analyzer for S3. ' +
+      'Exam hint: if the question says "find resources shared with another account or the public", pick IAM Access Analyzer.',
+    nodes: [
+      G('zone', 'plain', 0, 0, 260, 620, 'Zone of trust', 'account or org'),
+      I('s3', 30, 50, BUCKET, 'S3 bucket policy', 'also ACLs, access points', { w: 200 }),
+      I('role', 30, 190, ROLE, 'Role trust policy', 'who may assume it', { w: 200 }),
+      I('key', 30, 330, KMS, 'KMS key policy', 'who may use the key', { w: 200 }),
+      I('more', 30, 470, PERM, 'Other resource policies', 'Lambda, SQS, SNS, secrets', { w: 200 }),
+      I('aa', 400, 260, 'Res_AWS-Identity-Access-Management_IAM-Access-Analyzer', 'IAM Access Analyzer', 'one analyzer per Region', { w: 190 }),
+      I('math', 730, 260, 'Res_Magnifying-Glass', 'Automated reasoning', 'proves every possible request', { w: 210 }),
+      I('find', 1090, 260, FINDING, 'Finding', 'public or outside access', { w: 190 }),
+      I('s3c', 1090, 470, S3, 'S3 console', 'Access Analyzer for S3', { w: 190 }),
+      N('n', 400, 470, 330, 'Pure logic on policy text. No real requests are sent or sampled.'),
+    ],
+    edges: [
+      E('s3', 'aa', undefined, { from: 'r', to: 'l' }),
+      E('role', 'aa', undefined, { from: 'r', to: 'l' }),
+      E('key', 'aa', undefined, { from: 'r', to: 'l' }),
+      E('more', 'aa', undefined, { from: 'r', to: 'l' }),
+      E('aa', 'math', '1. reads policies'),
+      E('math', 'find', '2. outside access'),
+      E('find', 's3c', 'also shown in', { dashed: true, from: 'b', to: 't' }),
+    ],
+  },
+  {
+    id: 'built-control-tower-services',
+    serviceId: 'control-tower',
+    title: 'Behind Control Tower: it drives other AWS services for you',
+    caption:
+      'Control Tower runs from the management account and sets up other services, so you do not wire them by hand. ' +
+      'AWS Organizations holds the accounts and OUs. Account Factory (built on Service Catalog) makes new accounts. CloudFormation StackSets put the same baseline in each account. IAM Identity Center gives people sign-in. ' +
+      'Each control type maps to a plain service: preventive controls are SCPs, detective controls are AWS Config rules, and proactive controls are CloudFormation hooks. ' +
+      'An organization CloudTrail trail sends logs to the Log Archive account. ' +
+      'Exam hint: Control Tower adds no new engine. Control Tower is Organizations plus SCPs, Config and CloudTrail, set up with best practices.',
+    nodes: [
+      I('org', 0, 0, 'Arch_AWS-Organizations', 'AWS Organizations', 'accounts + OUs', { w: 200 }),
+      I('af', 0, 150, 'Arch_AWS-Service-Catalog', 'Account Factory', 'Service Catalog product', { w: 200 }),
+      I('ss', 0, 300, 'Res_AWS-CloudFormation_Stack', 'CloudFormation StackSets', 'same baseline in each account', { w: 200 }),
+      I('idc', 0, 450, 'Arch_AWS-IAM-Identity-Center', 'IAM Identity Center', 'people sign in to accounts', { w: 200 }),
+      I('ct', 550, 225, 'Arch_AWS-Control-Tower', 'Control Tower', 'in the management account', { w: 200 }),
+      I('scp', 1100, 0, 'Arch_AWS-Organizations', 'SCPs', 'preventive: block actions', { w: 200 }),
+      I('cfg', 1100, 150, 'Arch_AWS-Config', 'AWS Config rules', 'detective: flag drift', { w: 200 }),
+      I('hook', 1100, 300, 'Arch_AWS-CloudFormation', 'CloudFormation hooks', 'proactive: check before create', { w: 200 }),
+      I('trail', 1100, 450, 'Arch_AWS-CloudTrail', 'CloudTrail org trail', 'logs to Log Archive account', { w: 200 }),
+    ],
+    edges: [
+      E('ct', 'org', '1. accounts + OUs', { from: 'l', to: 'r' }),
+      E('ct', 'af', '2. new account', { from: 'l', to: 'r' }),
+      E('ct', 'ss', '3. baseline', { from: 'l', to: 'r' }),
+      E('ct', 'idc', '4. sign-in', { from: 'l', to: 'r' }),
+      E('ct', 'scp', 'prevent', { from: 'r', to: 'l' }),
+      E('ct', 'cfg', 'detect', { from: 'r', to: 'l' }),
+      E('ct', 'hook', 'proactive', { from: 'r', to: 'l' }),
+      E('ct', 'trail', 'log', { from: 'r', to: 'l' }),
+    ],
+  },
+  {
+    id: 'built-ds-managed-ad',
+    serviceId: 'directory-service',
+    title: 'Under AWS Managed Microsoft AD: two real domain controllers',
+    caption:
+      'AWS Managed Microsoft AD is real Microsoft Active Directory on Windows Server. AWS puts two domain controllers in your VPC, in two subnets in different AZs, and makes a security group for them. ' +
+      'The two domain controllers keep each other in sync with normal AD replication. ' +
+      'AWS patches the domain controllers, watches them, replaces a failed domain controller, and takes a daily snapshot. You can add more domain controllers. ' +
+      'You get an Admin user for your own OU, not Domain Admin. ' +
+      'Exam hint: if the question says "managed, real Microsoft AD, highly available", pick AWS Managed Microsoft AD (two DCs in two AZs by default).',
+    nodes: [
+      G('vpc', 'vpc', 0, 0, 920, 470, 'Your VPC'),
+      G('aza', 'az', 30, 50, 360, 390, 'AZ a'),
+      G('azb', 'az', 530, 50, 360, 200, 'AZ b'),
+      I('dca', 110, 110, 'Res_AWS-Directory-Service_AWS-Managed-Microsoft-AD', 'Domain controller 1', 'Windows Server, run by AWS', { w: 200 }),
+      I('dcb', 610, 110, 'Res_AWS-Directory-Service_AWS-Managed-Microsoft-AD', 'Domain controller 2', 'Windows Server, run by AWS', { w: 200 }),
+      I('ec2', 110, 300, EC2, 'EC2 Windows', 'joins the domain', { w: 200 }),
+      I('ops', 1100, 110, 'Res_Gear', 'AWS operations', 'patch, monitor, replace, snapshot', { w: 220 }),
+      N('n', 1100, 300, 300, 'You get an Admin user for your own OU, not Domain Admin.'),
+    ],
+    edges: [
+      E('dca', 'dcb', 'AD replication', { heads: 'both' }),
+      E('ec2', 'dca', 'join + DNS', { from: 't', to: 'b' }),
+      E('ops', 'dcb', 'manages', { tone: 'muted' }),
+    ],
+  },
+  {
+    id: 'built-secrets-encryption',
+    serviceId: 'secrets-manager',
+    title: 'Under Secrets Manager: one KMS data key per secret value',
+    caption:
+      'Secrets Manager uses envelope encryption. When you store a new secret value, Secrets Manager asks KMS for a new data key (GenerateDataKey). ' +
+      'Secrets Manager encrypts the value with the plain data key, outside KMS. Then Secrets Manager drops the plain data key from memory. ' +
+      'Secrets Manager stores only the encrypted value plus the encrypted data key. ' +
+      'To read a secret, Secrets Manager asks KMS to decrypt the data key, then decrypts the value with the data key. ' +
+      'The default key is aws/secretsmanager, but you can pick your own KMS key. ' +
+      'Exam hint: with a customer managed key, the caller needs both secretsmanager:GetSecretValue and kms:Decrypt on that key.',
+    nodes: [
+      I('app', 0, 150, 'Res_Generic-Application', 'Your app', 'stores or reads a secret', { w: 180 }),
+      I('sm', 360, 150, 'Arch_AWS-Secrets-Manager', 'Secrets Manager', 'encrypts with the data key', { w: 200 }),
+      I('kms', 780, 150, KMS, 'KMS key', 'default: aws/secretsmanager', { w: 200 }),
+      I('store', 350, 380, ENCDATA, 'Stored secret version', 'encrypted value + encrypted data key', { w: 220, h: 110 }),
+      N('n', 780, 380, 320, 'New secret value = new data key. The plain data key is never stored.'),
+    ],
+    edges: [
+      E('app', 'sm', '1. Put / GetSecretValue'),
+      E('sm', 'kms', '2. GenerateDataKey / Decrypt'),
+      E('sm', 'store', '3. store encrypted', { from: 'b', to: 't' }),
+    ],
+  },
+  {
+    id: 'built-secrets-rotation-steps',
+    serviceId: 'secrets-manager',
+    title: 'Behind secret rotation: one Lambda function, four steps',
+    caption:
+      'On the rotation schedule, Secrets Manager calls the rotation Lambda function four times, once per step. ' +
+      'createSecret makes a new version with the label AWSPENDING. setSecret changes the password in the database. testSecret logs in with the new password. ' +
+      'finishSecret moves the AWSCURRENT label to the new version, and the old version becomes AWSPREVIOUS. Apps that ask for AWSCURRENT get the new password at once. ' +
+      'Managed rotation (for example, RDS with the master password managed by Secrets Manager) does these four steps for you, with no Lambda to write. ' +
+      'Exam hint: if the question says automatic password rotation for RDS, pick Secrets Manager, not Parameter Store.',
+    nodes: [
+      I('sm', 0, 100, 'Arch_AWS-Secrets-Manager', 'Secrets Manager', 'rotation schedule', { w: 170 }),
+      G('fn', 'plain', 300, 40, 1020, 190, 'Rotation Lambda function'),
+      I('c', 330, 100, LAMBDA, '1. createSecret', 'new version: AWSPENDING', { w: 190 }),
+      I('s', 590, 100, LAMBDA, '2. setSecret', 'change DB password', { w: 190 }),
+      I('t', 850, 100, LAMBDA, '3. testSecret', 'log in with it', { w: 190 }),
+      I('f', 1110, 100, LAMBDA, '4. finishSecret', 'new version: AWSCURRENT', { w: 190 }),
+      I('db', 700, 370, 'Arch_Amazon-RDS', 'Database', 'password changed', { w: 190 }),
+      N('n', 0, 370, 420, 'The old version keeps the label AWSPREVIOUS, so you can roll back.'),
+    ],
+    edges: [
+      E('sm', 'c', 'invokes'),
+      E('c', 's'),
+      E('s', 't'),
+      E('t', 'f'),
+      E('s', 'db', 'set password', { from: 'b', to: 't' }),
+      E('t', 'db', 'test login', { from: 'b', to: 't' }),
+    ],
+  },
+  {
+    id: 'built-guardduty-sources',
+    serviceId: 'guardduty',
+    title: 'Behind GuardDuty: its own copy of your logs, plus threat intel',
+    caption:
+      'GuardDuty reads its own independent copy of three logs: CloudTrail management events, VPC Flow Logs and Route 53 Resolver DNS logs. ' +
+      'You do not need to turn these logs on, and your own log setup is not changed. ' +
+      'Optional protection plans add more sources: S3 data events, EKS audit logs, RDS login activity, Lambda network activity, a runtime agent, and malware scans of EBS volumes. ' +
+      'Threat intelligence lists and machine learning turn odd activity into findings. The findings go to EventBridge, Security Hub and Detective. ' +
+      'Exam hint: GuardDuty needs no agent and no log setup for its base sources.',
+    nodes: [
+      G('base', 'plain', 0, 0, 240, 470, 'Base sources', 'always read'),
+      I('ct', 30, 50, 'Arch_AWS-CloudTrail', 'CloudTrail events', 'management API calls', { w: 180 }),
+      I('fl', 30, 190, 'Res_Amazon-VPC_Flow-Logs', 'VPC Flow Logs', 'traffic, odd IPs', { w: 180 }),
+      I('dns', 30, 330, 'Res_Amazon-Route-53_Resolver-Query-Logging', 'DNS query logs', 'Route 53 Resolver', { w: 180 }),
+      I('o1', 310, 540, 'Res_Logs', 'Optional: more logs', 'S3, EKS audit, RDS, Lambda', { w: 230 }),
+      I('o2', 580, 540, 'Res_Amazon-EC2_Instance', 'Optional: runtime + malware', 'agent, EBS volume scan', { w: 230 }),
+      I('gd', 400, 190, 'Arch_Amazon-GuardDuty', 'GuardDuty', 'threat intel + ML', { w: 180 }),
+      I('find', 740, 190, FINDING, 'Finding', 'e.g. crypto mining', { w: 180 }),
+      I('eb', 1090, 80, EB, 'EventBridge', 'auto response', { w: 180 }),
+      I('hub', 1090, 300, HUB, 'Security Hub, Detective', 'one view, investigate', { w: 200 }),
+    ],
+    edges: [
+      E('ct', 'gd', undefined, { from: 'r', to: 'l' }),
+      E('fl', 'gd', '1. own copy', { from: 'r', to: 'l' }),
+      E('dns', 'gd', undefined, { from: 'r', to: 'l' }),
+      E('o1', 'gd', undefined, { dashed: true, from: 't', to: 'b' }),
+      E('o2', 'gd', undefined, { dashed: true, from: 't', to: 'b' }),
+      E('gd', 'find', '2. detects'),
+      E('find', 'eb', '3. event'),
+      E('find', 'hub', '3. sent to'),
+    ],
+  },
+  {
+    id: 'built-inspector-scan',
+    serviceId: 'inspector',
+    title: 'Behind Inspector: a software list matched against known CVEs',
+    caption:
+      'Inspector first builds a list of the software on each resource. For EC2, Inspector uses the SSM Agent. If there is no agent, Inspector scans an EBS snapshot instead (agentless). ' +
+      'ECR images are scanned on push and then kept under watch. Lambda scans cover the function packages and layers. ' +
+      'Inspector matches the software list against vulnerability (CVE) feeds. Inspector scans again when the software changes or a new CVE is published, not on a fixed timer. ' +
+      'For EC2, Inspector also works out network reachability from your VPC settings. The Inspector score adjusts the CVSS score (the standard severity score) to your setup. ' +
+      'Exam hint: Inspector finds software CVEs and network exposure on EC2, ECR images and Lambda.',
+    nodes: [
+      I('ssm', 0, 0, 'Res_Amazon-Inspector_Agent', 'EC2 + SSM Agent', 'agent reports packages', { w: 200 }),
+      I('snap', 0, 140, 'Res_Amazon-Elastic-Block-Store_Snapshot', 'EC2 agentless', 'EBS snapshot scan', { w: 200 }),
+      I('ecr', 0, 280, 'Res_Amazon-Elastic-Container-Registry_Image', 'ECR image', 'on push, then watched', { w: 200 }),
+      I('lam', 0, 420, LAMBDA, 'Lambda function', 'packages + layers', { w: 200 }),
+      I('inv', 360, 210, 'Res_AWS-Systems-Manager_Inventory', 'Software list', 'packages + versions', { w: 190 }),
+      I('cve', 760, 0, 'Res_Document', 'CVE feeds', 'new CVE -> scan again', { w: 210 }),
+      I('find', 760, 210, FINDING, 'Finding', 'Inspector score (adjusted CVSS)', { w: 210 }),
+      I('net', 760, 430, 'Res_Amazon-VPC_Reachability-Analyzer', 'Network reachability', 'from VPC settings, EC2 only', { w: 210 }),
+      N('n', 1080, 220, 300, 'Scans again when software changes or a new CVE appears.'),
+    ],
+    edges: [
+      E('ssm', 'inv', undefined, { from: 'r', to: 'l' }),
+      E('snap', 'inv', undefined, { from: 'r', to: 'l' }),
+      E('ecr', 'inv', undefined, { from: 'r', to: 'l' }),
+      E('lam', 'inv', undefined, { from: 'r', to: 'l' }),
+      E('inv', 'find', '1. match CVEs'),
+      E('cve', 'find', 'known flaws', { from: 'b', to: 't' }),
+      E('net', 'find', 'open paths', { from: 't', to: 'b' }),
+    ],
+  },
+  {
+    id: 'built-macie-discovery',
+    serviceId: 'macie',
+    title: 'Behind Macie: S3 inventory, then reading your objects',
+    caption:
+      'Macie keeps a daily inventory of your S3 buckets through S3 APIs. The inventory shows if a bucket is public, encrypted, or shared with other accounts. ' +
+      'To look inside objects, Macie uses its service-linked role. If an object uses a customer managed KMS key, the key policy must let the Macie role decrypt. ' +
+      'Macie parses many file types (CSV, JSON, Parquet, PDF, Office files, ZIP and more), then runs data identifiers (rules that spot sensitive data). ' +
+      'Managed data identifiers mix patterns, checksums such as Luhn for card numbers, nearby keywords and machine learning. You can also add custom data identifiers. ' +
+      'Automated discovery samples objects every day. A discovery job scans the buckets you choose. Findings go to EventBridge and Security Hub. ' +
+      'Exam hint: Macie works on S3 only.',
+    nodes: [
+      I('bucket', 0, 170, BUCKET, 'S3 buckets', 'your data', { w: 170 }),
+      I('inv', 320, 40, 'Res_Amazon-Simple-Storage-Service_S3-Storage-Lens', 'Bucket inventory', 'public? encrypted? shared?', { w: 200 }),
+      I('read', 320, 300, 'Res_Amazon-Simple-Storage-Service_Object', 'Read objects', 'Macie service-linked role', { w: 200 }),
+      I('kms', 320, 500, KMS, 'KMS key policy', 'must allow the Macie role', { w: 200 }),
+      I('parse', 620, 300, 'Res_Documents', 'Parse files', 'CSV, JSON, Parquet, PDF, ZIP', { w: 200 }),
+      I('ident', 920, 300, 'Arch_Amazon-Macie', 'Data identifiers', 'patterns, checksums, keywords, ML', { w: 220 }),
+      I('find', 1250, 300, FINDING, 'Finding', 'to EventBridge, Security Hub', { w: 150, h: 110 }),
+      N('n', 620, 500, 520, 'Automated discovery samples objects daily. A discovery job scans the buckets you choose.'),
+    ],
+    edges: [
+      E('bucket', 'inv', '1. daily, S3 APIs', { from: 'r', to: 'l' }),
+      E('bucket', 'read', '2. sample', { from: 'r', to: 'l' }),
+      E('kms', 'read', 'decrypt', { dashed: true, from: 't', to: 'b' }),
+      E('read', 'parse', '3. parse'),
+      E('parse', 'ident', '4. match'),
+      E('ident', 'find', '5. report'),
+    ],
+  },
+  {
+    id: 'built-detective-graph',
+    serviceId: 'detective',
+    title: 'Behind Detective: logs turned into a behavior graph',
+    caption:
+      'Detective reads its own independent stream of CloudTrail logs and VPC Flow Logs, plus GuardDuty findings. EKS audit logs and Security Hub findings are optional extra sources. ' +
+      'Detective pulls out events such as sign-ins, API calls and network traffic. Detective links the events to entities: accounts, roles, users, EC2 instances and IP addresses. ' +
+      'This linked data is the behavior graph. The behavior graph keeps up to one year of history. The console shows timelines and profiles for each entity. ' +
+      'Exam hint: GuardDuty finds the threat; Detective helps you investigate the root cause.',
+    nodes: [
+      I('ct', 0, 0, 'Arch_AWS-CloudTrail', 'CloudTrail logs', 'API calls, sign-ins', { w: 200 }),
+      I('fl', 0, 140, 'Res_Amazon-VPC_Flow-Logs', 'VPC Flow Logs', 'network traffic', { w: 200 }),
+      I('gd', 0, 280, 'Arch_Amazon-GuardDuty', 'GuardDuty findings', 'where to start', { w: 200 }),
+      I('opt', 0, 420, 'Res_Logs', 'Optional sources', 'EKS audit, Security Hub', { w: 200 }),
+      I('det', 360, 210, 'Arch_Amazon-Detective', 'Detective', 'own copy of the data', { w: 190 }),
+      I('graph', 680, 210, 'Res_Data-Table', 'Behavior graph', 'entities + links, up to 1 year', { w: 210 }),
+      I('view', 1030, 210, 'Res_Magnifying-Glass', 'Investigation views', 'timelines, entity profiles', { w: 210 }),
+      N('n', 680, 420, 450, 'Entities: accounts, roles, users, EC2 instances, IP addresses.'),
+    ],
+    edges: [
+      E('ct', 'det', undefined, { from: 'r', to: 'l' }),
+      E('fl', 'det', undefined, { from: 'r', to: 'l' }),
+      E('gd', 'det', undefined, { from: 'r', to: 'l' }),
+      E('opt', 'det', undefined, { dashed: true, from: 'r', to: 'b' }),
+      E('det', 'graph', '1. link events'),
+      E('graph', 'view', '2. investigate'),
+    ],
+  },
+  {
+    id: 'built-security-hub-flow',
+    serviceId: 'security-hub',
+    title: 'Behind Security Hub: Config rules plus findings from other services',
+    caption:
+      'Most Security Hub (CSPM) control checks are AWS Config rules that Security Hub creates for you. So AWS Config must be on and recording. Each check result becomes a finding. ' +
+      'GuardDuty, Inspector, Macie, IAM Access Analyzer, Firewall Manager and partner tools send their findings too, all in one format: the AWS Security Finding Format (ASFF). ' +
+      'An admin account can gather findings from all accounts of an organization, and from many Regions, into one Region. Every finding is also sent to EventBridge. ' +
+      'Exam hint: if the question says "one view of findings across accounts", pick Security Hub. Security Hub needs AWS Config for its checks.',
+    nodes: [
+      I('cfg', 0, 0, 'Arch_AWS-Config', 'AWS Config rules', 'made by Security Hub', { w: 200 }),
+      I('gd', 0, 140, 'Arch_Amazon-GuardDuty', 'GuardDuty', 'threat findings', { w: 200 }),
+      I('insp', 0, 280, 'Arch_Amazon-Inspector', 'Inspector', 'CVE findings', { w: 200 }),
+      I('mac', 0, 420, 'Arch_Amazon-Macie', 'Macie', 'sensitive data findings', { w: 200 }),
+      I('aa', 0, 560, 'Res_AWS-Identity-Access-Management_IAM-Access-Analyzer', 'Access Analyzer + more', 'Firewall Manager, partners', { w: 200 }),
+      I('hub', 440, 280, HUB, 'Security Hub', 'admin account, one Region', { w: 210 }),
+      I('score', 860, 140, FINDING, 'Security score', 'per standard, e.g. CIS', { w: 200 }),
+      I('eb', 860, 420, EB, 'EventBridge', 'every finding, for automation', { w: 200 }),
+      N('n', 1130, 290, 260, 'No AWS Config recording = no control checks.'),
+    ],
+    edges: [
+      E('cfg', 'hub', '1. control checks', { from: 'r', to: 'l' }),
+      E('gd', 'hub', undefined, { from: 'r', to: 'l' }),
+      E('insp', 'hub', '2. findings (ASFF)', { from: 'r', to: 'l' }),
+      E('mac', 'hub', undefined, { from: 'r', to: 'l' }),
+      E('aa', 'hub', undefined, { from: 'r', to: 'l' }),
+      E('hub', 'score', '3. score'),
+      E('hub', 'eb', '3. send on'),
     ],
   },
 ];

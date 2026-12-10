@@ -24,9 +24,9 @@ export const networkDiagrams: Diagram[] = [
     serviceId: 'cloudfront',
     title: 'CloudFront + private S3 bucket with Origin Access Control',
     caption:
-      'Users only reach the files through CloudFront. On a cache miss the edge signs its request to S3 with Origin Access Control (OAC). ' +
-      'The bucket stays private: its bucket policy allows only this distribution, so a direct S3 URL gets 403. ' +
-      'Exam hint: "private S3 content through CloudFront" = OAC + bucket policy (OAI is the old way).',
+      'Users reach the files only through CloudFront. On a cache miss, the edge location signs its request to S3 with Origin Access Control (OAC). ' +
+      'The bucket stays private. The bucket policy allows only this distribution, so a direct S3 URL gets a 403 error. ' +
+      'Exam hint: if the question says "private S3 content through CloudFront", pick OAC + bucket policy (OAI is the old way).',
     nodes: [
       I('users', 0, 170, 'Res_Users', 'Users', 'worldwide'),
       I('cf', 300, 170, CF, 'CloudFront edge', 'cache + OAC'),
@@ -46,9 +46,10 @@ export const networkDiagrams: Diagram[] = [
     serviceId: 'cloudfront',
     title: 'CloudFront in front of a public ALB, EC2 kept private',
     caption:
-      'The ALB is public, but its security group only lets in the CloudFront origin-facing prefix list. ' +
-      'CloudFront also adds a secret custom header, and an ALB listener rule rejects requests without it. EC2 stays in private subnets and only trusts the ALB security group. ' +
-      'Exam hint: the newer VPC origin lets the ALB itself be private.',
+      'The ALB is public, but the ALB security group only lets in the CloudFront origin-facing prefix list (the CloudFront IP ranges). ' +
+      'CloudFront also adds a secret custom header. An ALB listener rule rejects requests without that header. ' +
+      'EC2 stays in private subnets and only trusts the ALB security group. ' +
+      'Exam hint: with the newer VPC origin, the ALB itself can be private.',
     nodes: [
       N('tip', 0, 0, 380, 'Newer way: a VPC origin, so the ALB can be private too.'),
       I('users', 0, 160, 'Res_Users', 'Users'),
@@ -74,9 +75,10 @@ export const networkDiagrams: Diagram[] = [
     serviceId: 'cloudfront',
     title: 'CloudFront signed URLs: paid content for paying users only',
     caption:
-      'The user pays or logs in, then your app makes a signed URL (or signed cookies) with a private key and an expiry time. ' +
-      'CloudFront checks the signature against its trusted key group before it serves the file. No signature, or an expired one, gets 403. ' +
-      'Exam hint: signed URL = one file; signed cookies = many files.',
+      'The user pays or logs in. Then your app makes a signed URL (or signed cookies) with a private key and an expiry time. ' +
+      'CloudFront checks the signature against its trusted key group before it serves the file. ' +
+      'If there is no signature, or the signature has expired, the request gets 403. ' +
+      'Exam hint: a signed URL covers one file. Signed cookies cover many files.',
     nodes: [
       I('user', 0, 200, 'Res_User', 'Paying user'),
       I('app', 300, 0, 'Res_Generic-Application', 'Your app', 'signs with private key'),
@@ -99,9 +101,10 @@ export const networkDiagrams: Diagram[] = [
     serviceId: 'global-accelerator',
     title: 'Global Accelerator: 2 anycast IPs, app in 2 regions',
     caption:
-      'Users connect to 2 static anycast IPs. They enter AWS at the nearest edge location and ride the AWS network to an endpoint group in each region. ' +
-      'Health checks watch the ALB / NLB endpoints. If one region fails, traffic moves to the other fast, with no DNS cache delay. ' +
-      'Exam hint: static IPs, TCP/UDP, fast regional failover = Global Accelerator.',
+      'Users connect to 2 static anycast IPs. Users enter AWS at the nearest edge location. ' +
+      'Then user traffic rides the AWS network to an endpoint group in each region. ' +
+      'Health checks watch the ALB and NLB endpoints. If one region fails, traffic moves to the other region fast, with no DNS cache delay. ' +
+      'Exam hint: static IPs, TCP/UDP and fast regional failover point to Global Accelerator.',
     nodes: [
       I('users', 0, 250, 'Res_Users', 'Users worldwide'),
       G('edge', 'edge', 290, 190, 240, 210, 'Nearest edge location'),
@@ -129,9 +132,9 @@ export const networkDiagrams: Diagram[] = [
     serviceId: 'transit-gateway',
     title: 'Transit Gateway hub: many VPCs, VPN and Direct Connect',
     caption:
-      'Every VPC, the Site-to-Site VPN and the Direct Connect gateway attach once to one transit gateway. ' +
-      'Routing is transitive, so anything can reach anything the route tables allow, with no mesh of VPC peerings. ' +
-      'It is regional; peer transit gateways across regions and share them across accounts with RAM.',
+      'Every VPC, the Site-to-Site VPN and the Direct Connect gateway each attach once to one transit gateway. ' +
+      'Routing is transitive. So any attachment can reach any other attachment that the route tables allow, with no mesh of VPC peerings. ' +
+      'A transit gateway is regional. To connect regions, you peer transit gateways. To share a transit gateway across accounts, you use RAM.',
     nodes: [
       I('vpca', 100, 0, VPC, 'VPC A', 'app'),
       I('vpcb', 450, 0, VPC, 'VPC B', 'data'),
@@ -159,9 +162,9 @@ export const networkDiagrams: Diagram[] = [
     serviceId: 'transit-gateway',
     title: 'Transit Gateway route tables: dev and prod kept apart',
     caption:
-      'Each attachment is linked to one transit gateway route table. Dev and prod route tables only have a route to the shared services VPC. ' +
-      'The shared route table has routes back to both. So dev and prod each reach shared services, but never each other. ' +
-      'Exam hint: isolate VPCs on one transit gateway = separate TGW route tables.',
+      'Each attachment is linked to one transit gateway route table. The dev and prod route tables only have a route to the shared services VPC. ' +
+      'The shared route table has routes back to both dev and prod. So dev and prod each reach shared services, but dev and prod never reach each other. ' +
+      'Exam hint: to isolate VPCs on one transit gateway, use separate TGW route tables.',
     nodes: [
       I('dev', 0, 40, VPC, 'Dev VPC', 'uses RT: dev'),
       I('prod', 0, 400, VPC, 'Prod VPC', 'uses RT: prod'),
@@ -184,9 +187,9 @@ export const networkDiagrams: Diagram[] = [
     serviceId: 'site-to-site-vpn',
     title: 'Site-to-Site VPN: customer gateway, 2 IPsec tunnels, VGW',
     caption:
-      'The on-prem router (customer gateway) builds 2 encrypted IPsec tunnels over the internet to the virtual private gateway on the VPC. ' +
-      'Two tunnels end on different AWS endpoints, so one can go down for maintenance. ' +
-      'Turn on route propagation in the subnet route tables, or traffic has no route back. Allow ICMP in the security group to test with ping.',
+      'The on-premises router (customer gateway) builds 2 encrypted IPsec tunnels over the internet to the virtual private gateway on the VPC. ' +
+      'The two tunnels end on different AWS endpoints, so one tunnel can go down for maintenance. ' +
+      'If you do not turn on route propagation in the subnet route tables, traffic has no route back. To test with ping, allow ICMP in the security group.',
     nodes: [
       G('dc', 'onprem', 0, 0, 260, 420, 'Corporate data center'),
       I('srv', 55, 60, 'Res_Servers', 'Servers', '192.168.0.0/16'),
@@ -209,9 +212,9 @@ export const networkDiagrams: Diagram[] = [
     serviceId: 'site-to-site-vpn',
     title: 'VPN CloudHub: branch offices talk through one VGW',
     caption:
-      'Each branch has its own Site-to-Site VPN connection to the same virtual private gateway. With dynamic routing (BGP), the VGW passes routes between them. ' +
-      'Branches can then talk to each other, and to the VPC, through AWS. It is cheap and encrypted, but runs over the public internet. ' +
-      'Exam hint: several sites talking via one VGW = CloudHub.',
+      'Each branch has its own Site-to-Site VPN connection to the same virtual private gateway. With dynamic routing (BGP), the VGW passes routes between the branches. ' +
+      'Then the branches can talk to each other, and to the VPC, through AWS. CloudHub is cheap and encrypted, but runs over the public internet. ' +
+      'Exam hint: several sites talking through one VGW means CloudHub.',
     nodes: [
       I('b1', 0, 0, OFFICE, 'Branch A', '10.1.0.0/16'),
       I('b2', 0, 220, OFFICE, 'Branch B', '10.2.0.0/16'),
@@ -235,9 +238,9 @@ export const networkDiagrams: Diagram[] = [
     serviceId: 'direct-connect',
     title: 'Direct Connect: private VIF to DX gateway, VPCs in 2 regions',
     caption:
-      'A private line runs from your data center to a Direct Connect location. A private VIF goes to a Direct Connect gateway. ' +
+      'A private line runs from your data center to a Direct Connect location. From the Direct Connect location, a private VIF (virtual interface) goes to a Direct Connect gateway. ' +
       'The DX gateway reaches the virtual private gateway of VPCs in more than one region. ' +
-      'DX is private but not encrypted, and takes over a month to set up. For encryption, run a VPN over DX.',
+      'DX is private but not encrypted, and takes over a month to set up. If you need encryption, run a VPN over DX.',
     nodes: [
       N('tip', 0, 0, 440, 'Not encrypted. Need encryption -> IPsec VPN on top of DX.'),
       G('dc', 'onprem', 0, 100, 210, 300, 'Corporate data center'),
@@ -266,9 +269,9 @@ export const networkDiagrams: Diagram[] = [
     serviceId: 'direct-connect',
     title: 'Direct Connect primary, Site-to-Site VPN as backup',
     caption:
-      'Direct Connect is the main path: private, steady speed. A second DX is expensive, so a Site-to-Site VPN over the internet is the backup. ' +
-      'BGP prefers the DX routes; if DX fails, traffic moves to the VPN tunnels. ' +
-      'Exam hint: cheap backup for Direct Connect = Site-to-Site VPN.',
+      'Direct Connect is the main path: private, with steady speed. A second DX is expensive, so a Site-to-Site VPN over the internet is the backup. ' +
+      'BGP prefers the DX routes. If DX fails, traffic moves to the VPN tunnels. ' +
+      'Exam hint: a cheap backup for Direct Connect means Site-to-Site VPN.',
     nodes: [
       G('dc', 'onprem', 0, 0, 250, 330, 'Corporate data center'),
       I('cgw', 50, 130, CGW, 'Customer router', 'BGP prefers DX'),
@@ -292,9 +295,9 @@ export const networkDiagrams: Diagram[] = [
     serviceId: 'direct-connect',
     title: 'Direct Connect maximum resiliency: 2 locations x 2 links',
     caption:
-      'Two Direct Connect locations, each with two connections on separate devices: four links in total. ' +
-      'A device, a link or a whole location can fail and traffic still flows. ' +
-      'Exam hint: high resiliency = one link at each of 2 locations; maximum resiliency = 2 links at each of 2 locations.',
+      'There are two Direct Connect locations, each with two connections on separate devices: four links in total. ' +
+      'If a device, a link or a whole location fails, traffic still flows. ' +
+      'Exam hint: high resiliency means one link at each of 2 locations. Maximum resiliency means 2 links at each of 2 locations.',
     nodes: [
       G('dc', 'onprem', 0, 0, 250, 680, 'Corporate data center'),
       I('r1', 50, 150, CGW, 'Router 1'),
@@ -327,9 +330,10 @@ export const networkDiagrams: Diagram[] = [
     serviceId: 'privatelink',
     title: 'PrivateLink: share a service with many VPCs, one way',
     caption:
-      'The provider puts its service behind a Network Load Balancer and publishes it as an endpoint service. ' +
-      'Each consumer VPC creates an interface endpoint: an ENI with a private IP in its own subnet. Traffic stays on the AWS network. ' +
-      'Only consumers can start connections, and overlapping CIDRs are fine. Exam hint: expose a service to 1000s of VPCs = PrivateLink, not peering.',
+      'The provider puts its service behind a Network Load Balancer and publishes the service as an endpoint service. ' +
+      'Each consumer VPC creates an interface endpoint: an ENI with a private IP in a subnet of that consumer VPC. Traffic stays on the AWS network. ' +
+      'Only consumers can start connections, and overlapping CIDRs (IP ranges) are fine. ' +
+      'Exam hint: to expose a service to 1000s of VPCs, pick PrivateLink, not peering.',
     nodes: [
       G('prov', 'vpc', 0, 0, 620, 440, 'Provider VPC (SaaS) 10.0.0.0/16'),
       I('svc', 30, 160, EC2S, 'Service', 'EC2 / containers'),
@@ -359,9 +363,10 @@ export const networkDiagrams: Diagram[] = [
     serviceId: 'api-gateway',
     title: 'Serverless API: Cognito login, API Gateway, Lambda, DynamoDB',
     caption:
-      'The user logs in to a Cognito user pool and gets a JWT token. The app sends it with each API call. ' +
-      'API Gateway checks the token with a Cognito authorizer, applies throttling and caching, then invokes Lambda, which reads and writes DynamoDB. ' +
-      'Too many requests get 429. No servers to manage.',
+      'The user logs in to a Cognito user pool and gets a JWT token. The app sends the JWT token with each API call. ' +
+      'API Gateway checks the token with a Cognito authorizer and applies throttling and caching. ' +
+      'Then API Gateway invokes Lambda, and Lambda reads and writes DynamoDB. ' +
+      'If there are too many requests, API Gateway returns 429. There are no servers to manage.',
     nodes: [
       I('client', 0, 200, 'Res_Mobile-client', 'Client app', 'web / mobile'),
       I('cognito', 295, 0, 'Arch_Amazon-Cognito', 'Cognito user pool', 'returns a JWT'),
@@ -385,7 +390,7 @@ export const networkDiagrams: Diagram[] = [
     caption:
       'API Gateway is public, but the services sit in private subnets with no public IP. ' +
       'A VPC link gives API Gateway a private path to an internal load balancer in the VPC. ' +
-      'REST APIs link to a Network Load Balancer; HTTP APIs can also use an ALB or Cloud Map.',
+      'REST APIs link to a Network Load Balancer. HTTP APIs can also use an ALB or Cloud Map.',
     nodes: [
       I('client', 0, 170, 'Res_Users', 'Clients'),
       I('apigw', 220, 170, 'Arch_Amazon-API-Gateway', 'API Gateway', 'public endpoint'),
@@ -412,9 +417,10 @@ export const networkDiagrams: Diagram[] = [
     serviceId: 'waf',
     title: 'WAF web ACL on CloudFront and ALB: block bad requests',
     caption:
-      'A web ACL holds rules: a rate-based rule caps requests per IP, managed rules catch SQL injection and XSS, a geo match blocks countries, and an IP set blocks known bad IPs. ' +
-      'Attach it to CloudFront (global) and to the ALB (regional). Matched requests get 403 before they reach your app. ' +
-      'WAF works at layer 7: CloudFront, ALB, API Gateway, AppSync, Cognito. Not NLB.',
+      'A web ACL holds rules. A rate-based rule caps requests per IP. Managed rules catch SQL injection and XSS. ' +
+      'A geo match blocks countries. An IP set blocks known bad IPs. ' +
+      'You attach web ACLs to CloudFront (global) and to the ALB (regional). Matched requests get 403 before they reach your app. ' +
+      'WAF works at layer 7, so WAF attaches to CloudFront, ALB, API Gateway, AppSync and Cognito, but not to NLB.',
     nodes: [
       I('users', 0, 80, 'Res_Users', 'Normal users'),
       I('bots', 0, 300, 'Res_AWS-WAF_Bad-Bot', 'Attackers / bots', 'flood, SQLi, XSS'),
@@ -444,7 +450,7 @@ export const networkDiagrams: Diagram[] = [
     caption:
       'Route 53 and CloudFront take the traffic at the edge, where Shield absorbs layer 3/4 floods. WAF filters layer 7 attacks. ' +
       'The ALB only takes traffic from CloudFront, and the Auto Scaling group grows under load. ' +
-      'Shield Advanced adds the Shield Response Team (24/7) and cost protection for scaling bills caused by an attack.',
+      'Shield Advanced adds the Shield Response Team (24/7). Shield Advanced also adds cost protection, which covers scaling bills caused by an attack.',
     nodes: [
       I('users', 0, 250, 'Res_Users', 'Users + attackers'),
       I('r53', 260, 0, 'Arch_Amazon-Route-53', 'Route 53', 'DNS at the edge'),
@@ -476,8 +482,8 @@ export const networkDiagrams: Diagram[] = [
     title: 'Firewall Manager: one set of rules for every account',
     caption:
       'Firewall Manager runs in an admin account of your AWS Organization. You define policies once: WAF rules, security groups, Network Firewall, Shield Advanced. ' +
-      'It pushes them to every member account and keeps them in place. New accounts and new resources get the rules automatically. ' +
-      'It needs Organizations and AWS Config turned on.',
+      'Firewall Manager pushes the policies to every member account and keeps the policies in place. New accounts and new resources get the rules automatically. ' +
+      'Firewall Manager needs Organizations and AWS Config turned on.',
     nodes: [
       N('tip', 0, 40, 400, 'Needs Organizations + AWS Config. New accounts are covered automatically.'),
       I('mgmt', 0, 220, 'Res_AWS-Organizations_Management-Account', 'Management account', 'Organizations', { w: 170 }),
@@ -504,8 +510,10 @@ export const networkDiagrams: Diagram[] = [
     serviceId: 'network-firewall',
     title: 'Network Firewall: route all internet traffic through it',
     caption:
-      'The firewall endpoint sits in its own subnet. Three route tables force traffic through it both ways. ' +
-      'The internet gateway route table (edge association) sends traffic for the app subnet to the firewall endpoint. The app subnet sends 0.0.0.0/0 to the firewall endpoint. The firewall subnet sends 0.0.0.0/0 to the internet gateway. ' +
+      'The firewall endpoint sits in its own subnet. Three route tables force traffic through the firewall endpoint in both directions. ' +
+      'The internet gateway route table (edge association) sends traffic for the app subnet to the firewall endpoint. ' +
+      'The app subnet route table sends 0.0.0.0/0 (all internet traffic) to the firewall endpoint. ' +
+      'The firewall subnet route table sends 0.0.0.0/0 to the internet gateway. ' +
       'Network Firewall filters layer 3 to 7 for the whole VPC.',
     nodes: [
       I('net', 515, 0, 'Res_Internet', 'Internet'),
@@ -523,6 +531,120 @@ export const networkDiagrams: Diagram[] = [
       E('igw', 'fwe', 'in + out'),
       E('fwe', 'ec2', 'allowed only'),
       E('nfw', 'fwe', 'rules', { dashed: true }),
+    ],
+  },
+
+  // ---------------- Built on (behind the scenes) ----------------
+  {
+    id: 'built-cloudfront-regional-cache',
+    serviceId: 'cloudfront',
+    title: 'Behind CloudFront: edge, then regional edge cache, then origin',
+    caption:
+      'CloudFront has two cache layers. Edge locations are many and sit close to users. ' +
+      'Regional edge caches sit between the edge locations and your origin. Regional edge caches are fewer, have bigger caches, and keep objects longer. ' +
+      'When an edge location has a cache miss, the edge location asks the regional edge cache first. ' +
+      'Only a miss at the regional edge cache goes to your origin. Regional edge caches are on by default, so you set nothing up. ' +
+      'Exam hint: fewer requests reach the origin, so the origin does less work.',
+    nodes: [
+      I('ua', 0, 0, 'Res_Users', 'Users', 'city A'),
+      I('ub', 0, 240, 'Res_Users', 'Users', 'city B'),
+      I('pa', 280, 0, 'Res_Amazon-CloudFront_Edge-Location', 'Edge location', 'small cache, close to users', { w: 190 }),
+      I('pb', 280, 240, 'Res_Amazon-CloudFront_Edge-Location', 'Edge location', 'small cache, close to users', { w: 190 }),
+      I('rec', 620, 120, CF, 'Regional edge cache', 'bigger cache, keeps files longer', { w: 210, tone: 'good' }),
+      I('origin', 990, 120, BUCKET, 'Your origin', 'S3 bucket, ALB, ...', { w: 170 }),
+      N('n', 280, 410, 690, 'PUT, POST, DELETE and dynamic requests skip the regional cache. They go straight to the origin.'),
+    ],
+    edges: [
+      E('ua', 'pa', '1. request'),
+      E('ub', 'pb', '1. request'),
+      E('pa', 'rec', '2. cache miss', { from: 'r', to: 'l' }),
+      E('pb', 'rec', '2. cache miss', { from: 'r', to: 'l' }),
+      E('rec', 'origin', '3. miss again: fetch'),
+    ],
+  },
+  {
+    id: 'built-client-vpn-enis',
+    serviceId: 'client-vpn',
+    title: 'Behind Client VPN: network cards in the subnets you associate',
+    caption:
+      'The laptop runs an OpenVPN-based client and opens a TLS tunnel to the Client VPN endpoint. ' +
+      'Each subnet you associate with the endpoint gets a Client VPN network card (ENI). User traffic enters the VPC through these ENIs. ' +
+      'Authorization rules decide which networks each user may reach. The laptop gets an IP from a client CIDR range you pick. ' +
+      'The client CIDR range must not overlap the VPC range. ' +
+      'Exam hint: associate subnets in two AZs for high availability.',
+    nodes: [
+      I('pc', 0, 180, 'Res_Client', 'Laptop', 'OpenVPN-based client'),
+      I('ep', 280, 180, 'Arch_AWS-Client-VPN', 'Client VPN endpoint', 'login + authorization rules', { w: 190 }),
+      G('vpc', 'vpc', 700, 0, 620, 470, 'VPC 10.0.0.0/16'),
+      G('sa', 'private', 730, 40, 560, 180, 'Associated subnet, AZ a'),
+      G('sb', 'private', 730, 260, 560, 180, 'Associated subnet, AZ b'),
+      I('ea', 770, 80, 'Res_Amazon-VPC_Elastic-Network-Interface', 'Client VPN ENI', 'IP from this subnet'),
+      I('eb', 770, 300, 'Res_Amazon-VPC_Elastic-Network-Interface', 'Client VPN ENI', 'IP from this subnet'),
+      I('app', 1100, 80, EC2, 'App server', 'private IP only'),
+      I('db', 1100, 300, 'Arch_Amazon-RDS', 'Database', 'private IP only'),
+      N('n', 0, 380, 470, 'Laptop IPs come from a client CIDR range. It must not overlap the VPC.'),
+    ],
+    edges: [
+      E('pc', 'ep', '1. TLS tunnel'),
+      E('ep', 'ea', '2. in', { from: 'r', to: 'l' }),
+      E('ep', 'eb', '2. in', { from: 'r', to: 'l' }),
+      E('ea', 'app', '3. private IP', { tone: 'good' }),
+      E('eb', 'db', '3. private IP'),
+    ],
+  },
+  {
+    id: 'built-waf-web-acl',
+    serviceId: 'waf',
+    title: 'Behind WAF: the resource asks the web ACL about each request',
+    caption:
+      'WAF has no endpoint of its own. You attach a web ACL to a resource such as an ALB, CloudFront or API Gateway. ' +
+      'For each request, the resource asks the web ACL. Rules are checked in priority order. ' +
+      'The first rule that allows or blocks the request decides. ' +
+      'If no rule matches, the web ACL default action decides. Blocked requests get 403 Forbidden and never reach your app. ' +
+      'Exam hint: WAF works at Layer 7 (HTTP). For DDoS at Layers 3 and 4, think Shield.',
+    nodes: [
+      I('users', 0, 200, 'Res_Users', 'Users'),
+      I('res', 280, 200, ALB, 'Protected resource', 'ALB, CloudFront, API Gateway', { w: 200 }),
+      I('acl', 280, 0, 'Arch_AWS-WAF', 'WAF web ACL', 'rules in priority order', { w: 200 }),
+      I('r1', 600, 0, 'Res_AWS-WAF_Managed-Rule', 'Managed rule group', 'SQL injection, bad IPs', { w: 190 }),
+      I('r2', 920, 0, 'Res_AWS-WAF_Rule', 'Rate-based rule', 'too many requests', { w: 190 }),
+      I('app', 600, 200, EC2, 'Your app', 'gets allowed requests only', { w: 190 }),
+      I('blk', 280, 380, 'Res_AWS-WAF_Filtering-Rule', '403 Forbidden', 'sent back to the user', { w: 200, tone: 'bad' }),
+      N('n', 600, 400, 510, 'No rule matched? The web ACL default action decides: allow or block.'),
+    ],
+    edges: [
+      E('users', 'res', '1. request'),
+      E('res', 'acl', '2. check', { from: 't', to: 'b', heads: 'both' }),
+      E('acl', 'r1', '3. in order'),
+      E('r1', 'r2', 'no match: next'),
+      E('res', 'app', '4. allowed', { tone: 'good' }),
+      E('res', 'blk', '4. blocked', { dashed: true, tone: 'bad', from: 'b', to: 't' }),
+    ],
+  },
+  {
+    id: 'built-firewall-manager-config',
+    serviceId: 'firewall-manager',
+    title: 'Behind Firewall Manager: Organizations and Config do the groundwork',
+    caption:
+      'Firewall Manager needs AWS Organizations and AWS Config. Organizations tells Firewall Manager which accounts a policy covers. ' +
+      'Config runs in each member account and region, and records new or changed resources. ' +
+      'When a new ALB shows up without the web ACL, Firewall Manager marks the ALB non-compliant. ' +
+      'If the policy has auto-remediation on, Firewall Manager attaches the web ACL for you. ' +
+      'Exam hint: same WAF rules on every account, also for resources made later, means Firewall Manager.',
+    nodes: [
+      G('mem', 'plain', 0, 120, 520, 220, 'Member account, each region'),
+      I('alb', 30, 180, ALB, 'New ALB', 'made by a team'),
+      I('cfg', 330, 180, 'Arch_AWS-Config', 'AWS Config', 'records the new ALB', { w: 160 }),
+      I('fm', 720, 180, 'Arch_AWS-Firewall-Manager', 'Firewall Manager', 'WAF policy: all ALBs', { w: 180 }),
+      I('org', 720, 0, 'Arch_AWS-Organizations', 'AWS Organizations', 'which accounts are covered', { w: 180 }),
+      I('fix', 1060, 180, 'Arch_AWS-WAF', 'Web ACL on the ALB', 'added for you', { w: 190, tone: 'good' }),
+      N('n', 0, 400, 800, 'Needs Organizations with all features, and Config on in every account and region.'),
+    ],
+    edges: [
+      E('alb', 'cfg', '1. recorded'),
+      E('cfg', 'fm', '2. new resource'),
+      E('org', 'fm', 'scope', { dashed: true, from: 'b', to: 't' }),
+      E('fm', 'fix', '3. auto-remediate', { tone: 'good' }),
     ],
   },
 ];

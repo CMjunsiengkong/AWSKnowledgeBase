@@ -8,7 +8,7 @@ export const ec2Diagrams: Diagram[] = [
     title: 'Three tiers, security groups chained',
     caption:
       'Each tier\'s security group allows traffic only from the security group of the tier before it, not from an IP range. ' +
-      'New servers that join web-sg can reach the database at once. Anything else trying to reach the web or database servers directly gets a timeout.',
+      'So when a new server joins web-sg, the new server can reach the database at once. Anything else that tries to reach the web or database servers directly gets a timeout.',
     nodes: [
       I('users', 0, 200, 'Res_Users', 'Users', 'internet'),
       G('vpc', 'vpc', 270, 60, 820, 290, 'VPC'),
@@ -29,8 +29,8 @@ export const ec2Diagrams: Diagram[] = [
     serviceId: 'ec2',
     title: 'Move an ENI for failover',
     caption:
-      'A second network interface (ENI) holds a private IP and security groups. When instance A fails, detach the ENI and attach it to instance B. ' +
-      'Clients keep using the same IP. This only works inside one AZ, because an ENI is bound to its AZ.',
+      'A second network interface (ENI) holds a private IP and security groups. When instance A fails, you detach the ENI and attach the ENI to instance B. ' +
+      'Clients keep using the same IP. This ENI failover only works inside one AZ, because an ENI is bound to its AZ.',
     nodes: [
       I('users', 0, 170, 'Res_Client', 'Clients', 'connect to 10.0.1.50'),
       G('az', 'az', 190, 40, 620, 330, 'Availability Zone a'),
@@ -50,9 +50,9 @@ export const ec2Diagrams: Diagram[] = [
     serviceId: 'ec2',
     title: 'Placement groups: cluster, spread, partition',
     caption:
-      'Cluster packs instances on one rack in one AZ: fastest network, but one failure hits all. ' +
-      'Spread puts each instance on its own hardware: max 7 running per AZ, for a few critical ones. ' +
-      'Partition groups instances into racks: hundreds of instances, and a rack failure hits only one partition (Kafka, Cassandra, HDFS).',
+      'A cluster group packs instances on one rack in one AZ. Cluster gives the fastest network, but one failure hits all instances. ' +
+      'A spread group puts each instance on its own hardware. Spread allows max 7 running instances per AZ, so spread suits a few critical instances. ' +
+      'A partition group splits instances into partitions on separate racks. Partition holds hundreds of instances, and a rack failure hits only one partition (Kafka, Cassandra, HDFS).',
     nodes: [
       G('cl', 'az', 0, 0, 300, 330, 'Cluster', 'one AZ'),
       G('rack', 'plain', 20, 55, 260, 255, 'One rack, fast network'),
@@ -75,5 +75,34 @@ export const ec2Diagrams: Diagram[] = [
       I('p2b', 815, 225, 'Res_Amazon-EC2_Instance', 'EC2', undefined, { w: 110, h: 80 }),
     ],
     edges: [],
+  },
+
+  // ---------------- Built on (behind the scenes) ----------------
+  {
+    id: 'built-ec2-nitro',
+    serviceId: 'ec2',
+    title: 'Under EC2: the AWS Nitro System on each server',
+    caption:
+      'Most current instance types run on the AWS Nitro System. Nitro moves the heavy work off the main CPU onto dedicated Nitro cards. ' +
+      'There is one Nitro card for VPC networking, one for EBS, and one for local NVMe instance storage. The Nitro Controller handles management, monitoring and security. ' +
+      'The light Nitro hypervisor (the layer that splits the server into VMs) only hands out CPU and memory. So nearly all of the server goes to your instances, and speed is close to bare metal. ' +
+      'A Nitro Security Chip on the board guards the hardware and firmware. Exam hint: Nitro Enclaves need Nitro-based instances. EBS volumes shown as NVMe also need Nitro-based instances.',
+    nodes: [
+      G('host', 'plain', 0, 0, 1040, 480, 'One Nitro-based server', 'physical host in an AWS data center'),
+      I('iA', 300, 50, 'Res_Amazon-EC2_Instance', 'Your instance A'),
+      I('iB', 590, 50, 'Res_Amazon-EC2_Instance', 'Your instance B'),
+      I('hyp', 300, 200, 'Res_Server', 'Nitro hypervisor', 'only splits CPU + memory', { w: 440 }),
+      I('ctl', 30, 350, 'Res_Generic-Application', 'Nitro Controller', 'manage, monitor, secure', { w: 220 }),
+      I('nvme', 280, 350, 'Res_Disk', 'Card: instance storage', 'local NVMe disks', { w: 220 }),
+      I('vpcCard', 530, 350, 'Res_Amazon-VPC_Elastic-Network-Adapter', 'Card: VPC networking', 'ENA, security groups', { w: 220 }),
+      I('ebsCard', 790, 350, 'Res_Amazon-Elastic-Block-Store_Volume', 'Card: EBS', 'EBS shows as NVMe', { w: 220 }),
+      I('ebs', 815, 560, 'Res_Amazon-Elastic-Block-Store_Multiple-Volumes', 'EBS volumes', 'over the network', { w: 170 }),
+      N('chip', 30, 590, 700, 'Nitro Security Chip on the board guards hardware and firmware. No one, not even AWS staff, can log in to a Nitro host.'),
+    ],
+    edges: [
+      E('iA', 'hyp', 'CPU + memory', { from: 'b', to: 't' }),
+      E('iB', 'hyp', undefined, { from: 'b', to: 't' }),
+      E('ebsCard', 'ebs', 'storage traffic', { from: 'b', to: 't' }),
+    ],
   },
 ];

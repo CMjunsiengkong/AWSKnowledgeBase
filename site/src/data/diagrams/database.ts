@@ -20,7 +20,7 @@ export const databaseDiagrams: Diagram[] = [
     title: 'RDS Multi-AZ: standby in a second AZ',
     caption:
       'The app connects to one DNS name. Every write goes to the primary and is copied synchronously to a standby in another AZ. ' +
-      'If the primary, its AZ or its storage fails, the standby is promoted and the DNS name moves to it. The app only reconnects. ' +
+      'If the primary, its AZ or its storage fails, the standby is promoted and the DNS name moves to it. The app only needs to reconnect. ' +
       'Exam hint: Multi-AZ is for high availability, not for reads; the standby cannot be read. To scale reads, use read replicas.',
     nodes: [
       I('app', 0, 150, EC2, 'App', 'uses one DNS name'),
@@ -45,7 +45,7 @@ export const databaseDiagrams: Diagram[] = [
     caption:
       'The app writes to the primary. Changes are copied to read replicas asynchronously, so replica reads are eventually consistent. ' +
       'The reporting tool reads only from replicas, so heavy queries do not slow the primary. The app must use the replica DNS names. ' +
-      'Up to 15 replicas, in the same AZ, another AZ or another region. Cross-AZ copy in one region is free; cross-region copy is paid. A replica can be promoted to its own DB.',
+      'You can have up to 15 replicas, in the same AZ, another AZ or another region. Cross-AZ copy in one region is free, but cross-region copy is paid. A replica can be promoted to a standalone DB.',
     nodes: [
       I('app', 0, 40, EC2, 'App', 'writes'),
       I('reports', 0, 300, 'Res_Generic-Application', 'Reporting tool', 'reads only (SELECT)'),
@@ -72,8 +72,8 @@ export const databaseDiagrams: Diagram[] = [
     title: 'RDS Proxy: many Lambda functions, few DB connections',
     caption:
       'Lambda scales out fast and each function opens its own short connection, which can exhaust the database. ' +
-      'RDS Proxy sits in the VPC, pools and shares connections, and keeps the DB load low. It can enforce IAM authentication and reads the DB password from Secrets Manager. ' +
-      'Exam hint: "too many connections from Lambda" or "cut failover time" means RDS Proxy. It is never publicly reachable.',
+      'RDS Proxy sits in the VPC, pools and shares connections, and keeps the DB load low. RDS Proxy can enforce IAM authentication, and it reads the DB password from Secrets Manager. ' +
+      'Exam hint: "too many connections from Lambda" or "cut failover time" means RDS Proxy. RDS Proxy is never publicly reachable.',
     nodes: [
       G('vpc', 'vpc', 0, 0, 930, 470, 'VPC'),
       I('l1', 40, 50, LAMBDA, 'Lambda function'),
@@ -102,7 +102,7 @@ export const databaseDiagrams: Diagram[] = [
     caption:
       'A DB instance is a managed server. Its instance class (for example db.r6g.large) sets CPU and memory. Its data and logs sit on EBS volumes. ' +
       'Multi-AZ adds a standby in another AZ, kept in sync on every write. Backups are snapshots of the storage volume, kept in S3. ' +
-      'Exam hint: more CPU or memory = change the instance class; more IOPS = change the EBS storage type (gp3, io2).',
+      'Exam hint: for more CPU or memory, change the instance class. For more IOPS, change the EBS storage type (gp3, io2).',
     nodes: [
       I('app', 0, 150, EC2, 'App', 'one DNS name'),
       G('region', 'region', 220, 0, 780, 640, 'Region'),
@@ -132,7 +132,7 @@ export const databaseDiagrams: Diagram[] = [
     caption:
       'Writes use the writer endpoint, which always points to the current writer, even after a failover. ' +
       'Reads use the reader endpoint, which spreads connections over the replicas. A custom endpoint points to a chosen subset, here the big replicas for analytics. ' +
-      'All instances share one storage volume: 6 copies over 3 AZs (4 of 6 to write, 3 of 6 to read). Up to 15 replicas; failover in under 30 seconds.',
+      'All instances share one storage volume: 6 copies over 3 AZs (4 of 6 to write, 3 of 6 to read). You can have up to 15 replicas, and failover takes under 30 seconds.',
     nodes: [
       I('app', 0, 200, EC2, 'Web app'),
       I('bi', 0, 525, 'Res_Generic-Application', 'Analytics tool', 'heavy queries'),
@@ -166,8 +166,8 @@ export const databaseDiagrams: Diagram[] = [
     title: 'Aurora Global Database: cross-region DR in under a minute',
     caption:
       'One primary region takes writes. Aurora copies the storage to secondary regions in under 1 second, so apps there get fast local reads. ' +
-      'If the primary region fails, promote a secondary region to read/write: recovery in under a minute. ' +
-      'Up to 10 secondary regions, up to 16 replicas in each. Exam hint: "replicate across regions in under 1 second" means Aurora Global Database.',
+      'If the primary region fails, you promote a secondary region to read/write. Recovery takes under a minute. ' +
+      'You can have up to 10 secondary regions, with up to 16 replicas in each. Exam hint: "replicate across regions in under 1 second" means Aurora Global Database.',
     nodes: [
       G('ra', 'region', 0, 0, 520, 440, 'Primary region', 'reads + writes'),
       I('appA', 40, 60, EC2, 'App'),
@@ -224,7 +224,7 @@ export const databaseDiagrams: Diagram[] = [
     title: 'DAX: in-memory cache in front of a DynamoDB table',
     caption:
       'The app sends the same DynamoDB API calls to the DAX cluster instead of the table: no code logic change. ' +
-      'A cache hit answers in microseconds. On a miss, DAX reads the table and keeps the item (default TTL 5 minutes). ' +
+      'A cache hit answers in microseconds. On a miss, DAX reads the table and keeps the item in the cache (default TTL 5 minutes). ' +
       'Exam hint: "microsecond reads for DynamoDB" means DAX. To cache computed results, such as aggregations, use ElastiCache instead.',
     nodes: [
       I('app', 0, 170, EC2, 'App', 'same DynamoDB API'),
@@ -247,7 +247,7 @@ export const databaseDiagrams: Diagram[] = [
     caption:
       'Every create, update and delete in the table becomes an ordered record in DynamoDB Streams, kept for 24 hours. ' +
       'Lambda reads the stream in batches and acts: send a welcome email through SNS, update a search index in OpenSearch, or fill a summary table. ' +
-      'Exam hint: need longer retention (up to 1 year) or many consumers? Send changes to Kinesis Data Streams instead.',
+      'Exam hint: if you need longer retention (up to 1 year) or many consumers, send the changes to Kinesis Data Streams instead.',
     nodes: [
       I('app', 0, 150, EC2, 'App', 'put / update / delete'),
       I('table', 260, 150, TABLE, 'Users table'),
@@ -299,7 +299,7 @@ export const databaseDiagrams: Diagram[] = [
     caption:
       'The app asks the cache first. On a hit, the data comes back in sub-milliseconds and RDS is not touched. ' +
       'On a miss, the app reads RDS, then writes the result into the cache with a TTL so the next read hits. ' +
-      'Only data that is read gets cached, but it can be stale until the TTL ends. Write-through (update the cache on every DB write) avoids stale data.',
+      'Only data that is read gets cached, but cached data can be stale until the TTL ends. Write-through (update the cache on every DB write) avoids stale data.',
     nodes: [
       I('users', 0, 150, 'Res_Users', 'Users'),
       I('app', 230, 150, EC2, 'App', 'cache logic in app code'),
@@ -399,6 +399,127 @@ export const databaseDiagrams: Diagram[] = [
       E('app', 'writer', '1. add friend'),
       E('app', 'r1', '2. friends of friends?'),
       E('app', 'r2'),
+    ],
+  },
+
+  // ---------------- Built on (behind the scenes) ----------------
+  {
+    id: 'built-aurora-storage',
+    serviceId: 'aurora',
+    title: 'Under Aurora: instances only compute, one shared volume holds the data',
+    caption:
+      'Aurora splits compute from storage. The writer and up to 15 replicas only run the database engine. ' +
+      'All data lives in one shared cluster volume, cut into 10 GB segments. Each segment has 6 copies, 2 in each of 3 AZs. ' +
+      'A write is done when 4 of 6 copies confirm; a read needs 3 of 6. Bad copies repair themselves from the others. ' +
+      'A new replica just attaches to the volume, so no data is copied. ' +
+      'Exam hint: Aurora keeps writing with 2 copies lost, and keeps reading with 3 copies lost.',
+    nodes: [
+      I('app', 0, 40, EC2, 'App', 'SQL'),
+      I('writer', 340, 40, AURI, 'Writer instance', 'compute only'),
+      I('replica', 0, 352, AURI, 'Replica instance', 'compute only'),
+      G('vol', 'plain', 340, 240, 720, 320, 'Shared cluster volume', '10 GB segments, self-healing'),
+      G('aza', 'az', 360, 290, 200, 230, 'AZ a'),
+      I('ca', 385, 360, 'Res_Disk', 'Storage nodes', '2 copies'),
+      G('azb', 'az', 600, 290, 200, 230, 'AZ b'),
+      I('cb', 625, 360, 'Res_Disk', 'Storage nodes', '2 copies'),
+      G('azc', 'az', 840, 290, 200, 230, 'AZ c'),
+      I('cc', 865, 360, 'Res_Disk', 'Storage nodes', '2 copies'),
+      N('n1', 560, 60, 500, 'A write is done when 4 of 6 copies confirm. A read needs 3 of 6.', 'good'),
+    ],
+    edges: [
+      E('app', 'writer', '1. write'),
+      E('writer', 'vol', '2. to 6 copies', { tone: 'good' }),
+      E('app', 'replica', '3. read'),
+      E('replica', 'vol', '4. same volume'),
+    ],
+  },
+  {
+    id: 'built-dynamodb-partitions',
+    serviceId: 'dynamodb',
+    title: 'Under DynamoDB: key-hash partitions, 3 AZ copies, Streams',
+    caption:
+      'A table is split into partitions. DynamoDB hashes the partition key to pick the partition for each item. ' +
+      'Each write is copied synchronously to 3 AZs in the region. You never see or manage partitions. ' +
+      'For global tables (default eventual mode), each change goes into the DynamoDB Stream, and the replica tables in other regions are updated from it. ' +
+      'Exam hint: a key with few distinct values sends all traffic to one partition ("hot partition"). Pick a key with many values.',
+    nodes: [
+      G('ra', 'region', 0, 0, 1250, 490, 'Region A'),
+      I('app', 20, 210, EC2, 'App', 'PutItem order#123'),
+      I('p1', 410, 50, TABLE, 'Partition 1', 'other keys'),
+      G('p2', 'plain', 380, 160, 560, 150, 'Partition 2', 'order#123 lands here'),
+      I('c1', 400, 200, 'Res_Disk', 'Copy', 'AZ a'),
+      I('c2', 580, 200, 'Res_Disk', 'Copy', 'AZ b'),
+      I('c3', 760, 200, 'Res_Disk', 'Copy', 'AZ c'),
+      I('p3', 410, 360, TABLE, 'Partition 3', 'other keys'),
+      I('stream', 1060, 210, 'Res_Amazon-DynamoDB_Stream', 'DynamoDB Stream', 'every change, in order'),
+      G('rb', 'region', 1020, 530, 230, 170, 'Region B'),
+      I('rep', 1060, 575, TABLE, 'Replica table', 'global table'),
+      N('n1', 0, 540, 600, 'Partitions and their copies are hidden. You only see the table.'),
+    ],
+    edges: [
+      E('app', 'p2', '1. hash of key', { tone: 'good' }),
+      E('app', 'p1', undefined, { dashed: true, tone: 'muted' }),
+      E('app', 'p3', undefined, { dashed: true, tone: 'muted' }),
+      E('p2', 'stream', '2. change'),
+      E('stream', 'rep', '3. replicate', { from: 'b', to: 't' }),
+    ],
+  },
+  {
+    id: 'built-documentdb-cluster-volume',
+    serviceId: 'documentdb',
+    title: 'Under DocumentDB: instances compute, one volume keeps 6 copies',
+    caption:
+      'A DocumentDB cluster has 1 primary instance, up to 15 replicas, and exactly one cluster volume. ' +
+      'Instances only process queries. The volume stores 6 copies of the data across 3 AZs. ' +
+      'A write is acknowledged once a majority of copies have it. Replicas read the same volume, so adding a replica copies no data. ' +
+      'Exam hint: durability comes from the storage, so even a single-instance cluster keeps its data safe.',
+    nodes: [
+      I('app', 0, 40, EC2, 'App', 'MongoDB driver'),
+      I('primary', 340, 40, DOCDB, 'Primary instance', 'reads + writes'),
+      I('replica', 0, 352, DOCDB, 'Replica instance', 'reads only'),
+      G('vol', 'plain', 340, 240, 720, 320, 'Cluster volume', 'shared by all instances'),
+      G('aza', 'az', 360, 290, 200, 230, 'AZ a'),
+      I('ca', 385, 360, 'Res_Disk', 'Storage', '2 copies'),
+      G('azb', 'az', 600, 290, 200, 230, 'AZ b'),
+      I('cb', 625, 360, 'Res_Disk', 'Storage', '2 copies'),
+      G('azc', 'az', 840, 290, 200, 230, 'AZ c'),
+      I('cc', 865, 360, 'Res_Disk', 'Storage', '2 copies'),
+      N('n1', 560, 60, 500, 'A write is done when a majority of the 6 copies have it.', 'good'),
+    ],
+    edges: [
+      E('app', 'primary', '1. write'),
+      E('primary', 'vol', '2. to 6 copies', { tone: 'good' }),
+      E('app', 'replica', '3. read'),
+      E('replica', 'vol', '4. same volume'),
+    ],
+  },
+  {
+    id: 'built-neptune-cluster-volume',
+    serviceId: 'neptune',
+    title: 'Under Neptune: instances compute, one cluster volume across 3 AZs',
+    caption:
+      'A Neptune cluster has 1 writer instance, up to 15 read replicas, and one cluster volume on SSDs. ' +
+      'Instances only run graph queries. The volume keeps copies of the graph data in 3 AZs and grows by itself. ' +
+      'Read replicas use the same volume, so adding a read replica copies no data. ' +
+      'Exam hint: losing an instance does not lose data; a replica is promoted and uses the same volume.',
+    nodes: [
+      I('app', 0, 40, EC2, 'App', 'Gremlin / SPARQL query'),
+      I('writer', 340, 40, NEPTUNE, 'Writer instance', 'reads + writes'),
+      I('replica', 0, 352, NEPTUNE, 'Read replica', 'reads only'),
+      G('vol', 'plain', 340, 240, 720, 320, 'Cluster volume', 'shared by all instances'),
+      G('aza', 'az', 360, 290, 200, 230, 'AZ a'),
+      I('ca', 385, 360, 'Res_Disk', 'Storage', 'copy of the data'),
+      G('azb', 'az', 600, 290, 200, 230, 'AZ b'),
+      I('cb', 625, 360, 'Res_Disk', 'Storage', 'copy of the data'),
+      G('azc', 'az', 840, 290, 200, 230, 'AZ c'),
+      I('cc', 865, 360, 'Res_Disk', 'Storage', 'copy of the data'),
+      N('n1', 560, 60, 500, 'Add a replica: it attaches to the volume. No data is copied.', 'good'),
+    ],
+    edges: [
+      E('app', 'writer', '1. write'),
+      E('writer', 'vol', '2. to 3 AZs', { tone: 'good' }),
+      E('app', 'replica', '3. read'),
+      E('replica', 'vol', '4. same volume'),
     ],
   },
 ];

@@ -25,9 +25,9 @@ export const analyticsDiagrams: Diagram[] = [
     serviceId: 'kinesis-data-streams',
     title: 'Kinesis Data Streams: producers, shards, consumers',
     caption:
-      'Producers put records into a stream made of shards. Many consumers read the same stream, each at its own pace. ' +
-      'Records stay for 1 day by default, up to 365 days, so a consumer can replay them. ' +
-      'Exam hint: real time, ordered per key, replay -> Kinesis Data Streams.',
+      'Producers put records into a stream made of shards. Many consumers read the same stream, each consumer at its own pace. ' +
+      'Records stay in the stream for 1 day by default, and up to 365 days, so a consumer can replay old records. ' +
+      'Exam hint: if the question says real time, ordered per key and replay, pick Kinesis Data Streams.',
     nodes: [
       I('sdk', 0, 60, APP, 'Your app (AWS SDK)', 'PutRecord / PutRecords', { w: 180 }),
       I('kpl', 0, 200, 'Res_SDK', 'KPL', 'batches for high throughput', { w: 180 }),
@@ -58,8 +58,8 @@ export const analyticsDiagrams: Diagram[] = [
     title: 'Partition key picks the shard: order per key, hot shards',
     caption:
       'Kinesis hashes the partition key to choose a shard. The same key always lands in the same shard, so records for one key stay in order. ' +
-      'Each shard takes 1 MB/s or 1,000 records/s in, 2 MB/s out. One very busy key overloads its shard and gets throttled (hot shard). ' +
-      'Fix: use a key with many distinct values, or add shards. More shards = more throughput.',
+      'Each shard takes 1 MB/s or 1,000 records/s in, and 2 MB/s out. If one key is very busy, that key overloads its shard, and the shard gets throttled (a "hot shard"). ' +
+      'To fix a hot shard, use a key with many distinct values, or add shards. More shards means more throughput.',
     nodes: [
       I('t1', 0, 0, 'Res_AWS-IoT_Thing_Generic', 'Truck 1', 'partition key: truck-1', { w: 170 }),
       I('t2', 0, 150, 'Res_AWS-IoT_Thing_Generic', 'Truck 2', 'partition key: truck-2', { w: 170 }),
@@ -87,9 +87,9 @@ export const analyticsDiagrams: Diagram[] = [
     serviceId: 'firehose',
     title: 'Firehose: buffer, transform, deliver to S3, Redshift, OpenSearch',
     caption:
-      'Firehose takes records from apps (Direct PUT), a Kinesis data stream or CloudWatch Logs. It buffers them and flushes on size or time, so it is near real time. ' +
-      'An optional Lambda transforms records; Firehose can also convert to Parquet/ORC and compress. ' +
-      'For Redshift it writes to S3 first, then runs COPY. Failed records go to a backup S3 bucket.',
+      'Firehose takes records from apps (Direct PUT), a Kinesis data stream or CloudWatch Logs. Firehose buffers the records and writes them out when a size or time limit is hit, so Firehose is near real time. ' +
+      'An optional Lambda function can transform the records. Firehose can also convert records to Parquet/ORC and compress them. ' +
+      'For Redshift, Firehose writes to S3 first, then runs COPY. Failed records go to a backup S3 bucket.',
     nodes: [
       I('put', 0, 60, APP, 'Apps (Direct PUT)', 'SDK, Kinesis Agent'),
       I('kds', 0, 200, KDS, 'Kinesis Data Streams'),
@@ -120,9 +120,9 @@ export const analyticsDiagrams: Diagram[] = [
     serviceId: 'firehose',
     title: 'Serverless big data ingestion pipeline',
     caption:
-      'Devices and apps send events to Kinesis Data Streams in real time. Firehose buffers them and writes raw files to S3. ' +
-      'An S3 event starts Lambda or a Glue job that cleans the data and writes Parquet. Athena queries it with SQL and QuickSight draws dashboards. ' +
-      'Optionally load the clean data into Redshift. Every part is managed and serverless.',
+      'Devices and apps send events to Kinesis Data Streams in real time. Firehose buffers the events and writes raw files to S3. ' +
+      'An S3 event starts Lambda or a Glue job, which cleans the data and writes Parquet files. Athena queries the Parquet files with SQL, and QuickSight draws dashboards. ' +
+      'Optionally, you can also load the clean data into Redshift. Every part is managed and serverless.',
     nodes: [
       I('dev', 0, 0, 'Res_AWS-IoT_Thing_Generic', 'IoT devices / apps', 'send events'),
       I('kds', 280, 0, KDS, 'Kinesis Data Streams', 'real-time collection', { w: 170 }),
@@ -153,8 +153,8 @@ export const analyticsDiagrams: Diagram[] = [
     serviceId: 'flink',
     title: 'Real-time stream processing with Managed Flink',
     caption:
-      'A Flink app reads events from Kinesis Data Streams or MSK as they arrive. It computes over time windows and spots anomalies. ' +
-      'Results go to Firehose for storage in S3; anomalies go to another stream, where Lambda sends an alert. ' +
+      'A Flink app reads events from Kinesis Data Streams or MSK as the events arrive. The Flink app computes over time windows and spots anomalies. ' +
+      'Results go to Firehose, which stores the results in S3. Anomalies go to another stream, where Lambda sends an alert. ' +
       'Exam trap: Flink reads Kinesis Data Streams or MSK, not Firehose.',
     nodes: [
       I('kds', 0, 0, KDS, 'Kinesis Data Streams', 'click events', { h: 110 }),
@@ -184,9 +184,9 @@ export const analyticsDiagrams: Diagram[] = [
     serviceId: 'msk',
     title: 'Amazon MSK: managed Kafka brokers across 3 AZs',
     caption:
-      'MSK runs Kafka brokers in your VPC, spread over up to 3 AZs. Each topic partition is copied to brokers in other AZs. Data sits on EBS as long as you pay for it. ' +
-      'Consumers: Lambda (event source), Managed Flink, Glue streaming ETL, or your own Kafka app on ECS/EKS/EC2. ' +
-      'Exam hint: existing Kafka, or messages over 1 MB -> MSK. MSK Serverless removes broker sizing.',
+      'MSK runs Kafka brokers in your VPC, spread over up to 3 AZs. Each topic partition is copied to brokers in other AZs. Data sits on EBS for as long as you pay for the storage. ' +
+      'Consumers can be Lambda (event source), Managed Flink, Glue streaming ETL, or your own Kafka app on ECS/EKS/EC2. ' +
+      'Exam hint: if the question says existing Kafka, or messages over 1 MB, pick MSK. MSK Serverless removes broker sizing.',
     nodes: [
       I('prod', 0, 290, APP, 'Kafka producers', 'your apps, IoT, CDC'),
       N('sls', 0, 430, 200, 'Or MSK Serverless: no brokers to size. Message size 1 MB by default, can be raised (e.g. 10 MB).'),
@@ -219,9 +219,9 @@ export const analyticsDiagrams: Diagram[] = [
     serviceId: 'athena',
     title: 'Query logs in S3 with Athena',
     caption:
-      'ALB, CloudTrail and VPC Flow Logs land in an S3 bucket. A Glue crawler reads them and writes table definitions to the Data Catalog. ' +
-      'Athena runs SQL straight on S3, no servers, and charges per TB scanned. QuickSight shows the results. ' +
-      'Cut cost: store as Parquet, compress, partition by date, use bigger files.',
+      'ALB logs, CloudTrail logs and VPC Flow Logs land in an S3 bucket. A Glue crawler reads the logs and writes table definitions to the Data Catalog. ' +
+      'Athena runs SQL straight on S3 with no servers, and charges per TB scanned. QuickSight shows the results. ' +
+      'To cut cost, store the logs as Parquet, compress the files, partition by date, and use bigger files.',
     nodes: [
       I('alb', 0, 60, 'Res_Elastic-Load-Balancing_Application-Load-Balancer', 'ALB access logs'),
       I('ct', 0, 200, 'Arch_AWS-CloudTrail', 'CloudTrail logs'),
@@ -250,8 +250,8 @@ export const analyticsDiagrams: Diagram[] = [
     title: 'Athena federated query across many data sources',
     caption:
       'Athena can query data outside S3. Each source has a data source connector, which is a Lambda function. ' +
-      'One SQL statement can JOIN tables from RDS, DynamoDB and an on-premises database. Results are saved in S3. ' +
-      'Exam hint: one SQL query over many databases without moving data -> Athena federated query.',
+      'One SQL statement can JOIN tables from RDS, DynamoDB and an on-premises database. Athena saves the results in S3. ' +
+      'Exam hint: if the question says one SQL query over many databases without moving data, pick Athena federated query.',
     nodes: [
       I('user', 0, 150, 'Res_User', 'Analyst', 'one SQL with JOINs'),
       I('athena', 230, 150, ATHENA, 'Athena', 'federated query'),
@@ -282,9 +282,10 @@ export const analyticsDiagrams: Diagram[] = [
     serviceId: 'glue',
     title: 'Glue ETL: convert new CSV files to Parquet for Athena',
     caption:
-      'A CSV file lands in the raw bucket. The S3 event goes to EventBridge, and a rule starts a Glue workflow that runs the ETL job (EventBridge can start a workflow, not a job directly). ' +
-      'Job bookmarks make the job read only new files. It writes Parquet to the processed bucket, a crawler updates the Data Catalog, and Athena queries it. ' +
-      'Exam favourite: CSV to Parquet with Glue so Athena scans less.',
+      'A CSV file lands in the raw bucket. The S3 event goes to EventBridge. An EventBridge rule starts a Glue workflow, and the workflow runs the ETL job. ' +
+      'The workflow is needed because EventBridge can start a Glue workflow, but cannot start a Glue job directly. ' +
+      'Job bookmarks make the job read only new files. The job writes Parquet to the processed bucket. Then a crawler updates the Data Catalog, and Athena queries the Parquet files. ' +
+      'Exam favourite: convert CSV to Parquet with Glue, so Athena scans less data.',
     nodes: [
       I('src', 0, 0, APP, 'Source system', 'drops daily CSV'),
       I('raw', 260, 0, BUCKET, 'S3 raw bucket', 'sales/2026-12-07.csv'),
@@ -313,9 +314,9 @@ export const analyticsDiagrams: Diagram[] = [
     serviceId: 'lake-formation',
     title: 'Lake Formation: one data lake, one place for permissions',
     caption:
-      'Lake Formation blueprints pull data from S3, RDS and on-premises databases into a data lake in S3, and catalog it. It is built on Glue. ' +
-      'Admins grant access in one place, down to rows and columns. Athena, Redshift, EMR and QuickSight all obey those rules. ' +
-      'Exam hint: central data lake permissions with row/column security -> Lake Formation.',
+      'Lake Formation blueprints pull data from S3, RDS and on-premises databases into a data lake in S3, and catalog the data. Lake Formation is built on Glue. ' +
+      'Admins grant access in one place, down to rows and columns. Athena, Redshift, EMR and QuickSight all obey the Lake Formation rules. ' +
+      'Exam hint: if the question says central data lake permissions with row/column security, pick Lake Formation.',
     nodes: [
       I('s3', 0, 40, S3, 'S3', 'existing files'),
       I('rds', 0, 180, 'Arch_Amazon-RDS', 'RDS / Aurora'),
@@ -350,9 +351,9 @@ export const analyticsDiagrams: Diagram[] = [
     serviceId: 'emr',
     title: 'EMR cluster: primary, core and task nodes',
     caption:
-      'An EMR cluster runs in one AZ. The primary node manages the cluster. Core nodes run tasks and store HDFS data, so use On-Demand or Reserved. ' +
-      'Task nodes only compute, so Spot is a good fit. Keep input and output in S3 through EMRFS. ' +
-      'Then you can run a transient cluster: start, run the job, write to S3, terminate.',
+      'An EMR cluster runs in one AZ. The primary node manages the cluster. Core nodes run tasks and store HDFS data, so use On-Demand or Reserved for core nodes. ' +
+      'Task nodes only compute, so Spot is a good fit for task nodes. ' +
+      'If you keep input and output in S3 through EMRFS (the EMR file system for S3), you can run a transient cluster: start the cluster, run the job, write to S3, then terminate the cluster.',
     nodes: [
       I('user', 0, 230, 'Res_User', 'Data engineer', 'submits Spark job'),
       G('az', 'az', 260, 0, 620, 540, 'One AZ'),
@@ -381,8 +382,8 @@ export const analyticsDiagrams: Diagram[] = [
     serviceId: 'opensearch',
     title: 'Search DynamoDB data with OpenSearch',
     caption:
-      'DynamoDB finds items only by key or index. To search any field, stream each change to Lambda, which indexes it in OpenSearch. ' +
-      'The app searches OpenSearch to get item IDs, then reads the full item from DynamoDB. ' +
+      'DynamoDB finds items only by key or index. To search any field, DynamoDB Streams sends each change to Lambda, and Lambda indexes the item in OpenSearch. ' +
+      'The app searches OpenSearch to get item IDs, then reads the full items from DynamoDB. ' +
       'DynamoDB stays the source of truth; OpenSearch is the search index.',
     nodes: [
       I('app', 0, 260, APP, 'Web app', 'search box'),
@@ -405,9 +406,10 @@ export const analyticsDiagrams: Diagram[] = [
     serviceId: 'opensearch',
     title: 'Stream CloudWatch Logs into OpenSearch',
     caption:
-      'A subscription filter on a CloudWatch Logs group sends matching log events on. Through Firehose it is near real time and failed records back up to S3. ' +
-      'Through a Lambda function it is real time. OpenSearch indexes the logs and OpenSearch Dashboards shows them. ' +
-      'Exam hint: search and visualise logs -> OpenSearch.',
+      'A subscription filter on a CloudWatch Logs group sends matching log events onward. ' +
+      'If the log events go through Firehose, delivery is near real time, and failed records are backed up to S3. ' +
+      'If the log events go through a Lambda function, delivery is real time. OpenSearch indexes the logs, and OpenSearch Dashboards shows the logs. ' +
+      'Exam hint: if the question says search and visualise logs, pick OpenSearch.',
     nodes: [
       I('apps', 0, 150, EC2, 'Apps on EC2 / Lambda', 'write logs', { w: 170 }),
       I('cwl', 240, 150, 'Res_Amazon-CloudWatch_Logs', 'CloudWatch Logs', 'subscription filter'),
@@ -435,9 +437,9 @@ export const analyticsDiagrams: Diagram[] = [
     serviceId: 'redshift',
     title: 'Load Redshift, and query S3 with Redshift Spectrum',
     caption:
-      'Firehose writes to S3, then runs COPY into the cluster. You can also run COPY from S3 yourself with an IAM role. ' +
-      'The leader node plans each query and the compute nodes run it. Redshift Spectrum queries data in S3 without loading it. ' +
-      'BI tools connect over JDBC/ODBC, or use QuickSight.',
+      'Firehose writes data to S3, then runs COPY into the cluster. You can also run COPY from S3 yourself, using an IAM role. ' +
+      'The leader node plans each query, and the compute nodes run the query. Redshift Spectrum queries data in S3 without loading the data. ' +
+      'BI tools connect over JDBC/ODBC, or you can use QuickSight.',
     nodes: [
       I('fh', 0, 0, FH, 'Firehose'),
       I('stg', 0, 190, BUCKET, 'S3 staging bucket'),
@@ -466,8 +468,8 @@ export const analyticsDiagrams: Diagram[] = [
     serviceId: 'redshift',
     title: 'Redshift DR: copy snapshots to another region',
     caption:
-      'Redshift takes automated snapshots (about every 8 hours or 5 GB of change) and manual ones. Snapshots are incremental and stored in S3. ' +
-      'Turn on cross-region snapshot copy to send them to a DR region. For a KMS-encrypted cluster, first create a snapshot copy grant for a key in the DR region. ' +
+      'Redshift takes automated snapshots (about every 8 hours or 5 GB of change) and manual snapshots. Snapshots are incremental (only changes are saved) and stored in S3. ' +
+      'When you turn on cross-region snapshot copy, Redshift sends the snapshots to a DR region. For a KMS-encrypted cluster, first create a snapshot copy grant for a key in the DR region. ' +
       'In a disaster, restore the snapshot into a new cluster.',
     nodes: [
       G('ra', 'region', 0, 0, 550, 330, 'Region A (primary)'),
@@ -496,8 +498,8 @@ export const analyticsDiagrams: Diagram[] = [
     title: 'QuickSight: from data sources to shared dashboards',
     caption:
       'QuickSight connects to Athena, Redshift, RDS, S3 files and SaaS apps. Data can be imported into SPICE, the fast in-memory engine, or queried live. ' +
-      'An analysis is published as a read-only dashboard and shared with QuickSight users and groups. ' +
-      'Row-level security shows each group only its own rows (Enterprise edition).',
+      'You publish an analysis as a read-only dashboard, and share the dashboard with QuickSight users and groups. ' +
+      'Row-level security shows each group only the rows for that group (Enterprise edition).',
     nodes: [
       I('athena', 0, 0, ATHENA, 'Athena'),
       I('rs', 0, 140, RS, 'Redshift'),
@@ -517,6 +519,256 @@ export const analyticsDiagrams: Diagram[] = [
       E('qs', 'dash', 'publish'),
       E('dash', 'sales', 'share'),
       E('dash', 'mgr'),
+    ],
+  },
+
+  // ---------------- Built on (behind the scenes) ----------------
+  {
+    id: 'built-firehose-buffer',
+    serviceId: 'firehose',
+    title: 'Under Firehose: a buffer, then S3, then COPY into Redshift',
+    caption:
+      'Firehose holds incoming records in a buffer. When the buffer reaches its size limit (1-128 MiB) or time limit (0-900 seconds), Firehose writes one batch. ' +
+      'An optional Lambda function can change records first. For Redshift, Firehose writes the batch to your S3 bucket, then runs a COPY command so Redshift loads the files. ' +
+      'If COPY keeps failing after the retry time, Firehose lists the skipped files in an errors/ folder in the bucket. ' +
+      'Exam hint: Firehose to Redshift always goes through S3.',
+    nodes: [
+      I('app', 0, 200, APP, 'Your app', 'sends records (Direct PUT)', { w: 180 }),
+      I('kds', 0, 400, KDS, 'Kinesis data stream', 'optional source', { w: 180 }),
+      I('lambda', 300, 0, LAMBDA, 'Lambda (optional)', 'changes records'),
+      I('fh', 300, 200, FH, 'Firehose stream', 'buffer: size or time'),
+      I('s3', 600, 200, BUCKET, 'Your S3 bucket', 'staging files'),
+      I('rs', 900, 200, RS, 'Redshift', 'loads the files'),
+      N('n', 600, 400, 450, 'Near real time, not real time: records wait in the buffer until it is full or the time is up.'),
+    ],
+    edges: [
+      E('app', 'fh', '1. send records'),
+      E('kds', 'fh', undefined, { dashed: true, from: 'r', to: 'b' }),
+      E('fh', 'lambda', '2. transform', { dashed: true, heads: 'both', from: 't', to: 'b' }),
+      E('fh', 's3', '3. write batch'),
+      E('s3', 'rs', '4. COPY command', { tone: 'good' }),
+    ],
+  },
+  {
+    id: 'built-msk-brokers',
+    serviceId: 'msk',
+    title: 'Under MSK: real Kafka brokers in your subnets',
+    caption:
+      'MSK runs open-source Apache Kafka. You choose one subnet per AZ, and MSK puts the brokers in those subnets. Each broker keeps its data on an EBS volume. ' +
+      'Topic partitions are copied to brokers in other AZs. KRaft controllers (or ZooKeeper nodes on older clusters) keep the cluster metadata. MSK runs the controllers for you at no extra cost. ' +
+      'Exam hint: if you already use Kafka and want no change to your code, pick MSK.',
+    nodes: [
+      I('app', 0, 122, APP, 'Kafka clients', 'producers + consumers'),
+      G('vpc', 'vpc', 300, 0, 970, 340, 'Your VPC (MSK cluster)'),
+      G('az1', 'az', 330, 50, 210, 260, 'AZ a: subnet 1'),
+      I('b1', 360, 140, MSK, 'Broker 1', 'data on EBS volume'),
+      G('az2', 'az', 680, 50, 210, 260, 'AZ b: subnet 2'),
+      I('b2', 710, 140, MSK, 'Broker 2', 'data on EBS volume'),
+      G('az3', 'az', 1030, 50, 210, 260, 'AZ c: subnet 3'),
+      I('b3', 1060, 140, MSK, 'Broker 3', 'data on EBS volume'),
+      I('ctrl', 685, 450, MSK, 'KRaft controllers', 'or ZooKeeper; run by MSK', { w: 200 }),
+      N('n', 0, 450, 400, 'MSK patches the brokers and replaces a broker that fails. You never log in to them.'),
+    ],
+    edges: [
+      E('app', 'vpc', '1. read / write'),
+      E('b1', 'b2', '2. copy data', { dashed: true }),
+      E('b2', 'b3', undefined, { dashed: true }),
+      E('ctrl', 'vpc', '3. track brokers + topics', { dashed: true, from: 't', to: 'b' }),
+    ],
+  },
+  {
+    id: 'built-athena-engine',
+    serviceId: 'athena',
+    title: 'Under Athena: a Trino-based engine that reads S3 in place',
+    caption:
+      'Athena SQL runs on an engine based on open-source Trino and Presto. AWS runs the engine, so there are no servers for you to manage. ' +
+      'Athena gets the table schema from the Glue Data Catalog, reads the files straight from S3, and saves each result in an S3 bucket. ' +
+      'Optionally, a Lambda function (a data source connector) lets Athena read other sources, like DynamoDB. Apache Spark notebooks are a separate option. ' +
+      'Exam hint: if the question says SQL on S3 with no servers and pay per TB scanned, pick Athena.',
+    nodes: [
+      I('user', 0, 200, 'Res_User', 'Analyst', 'SQL in console or API'),
+      I('cat', 280, 0, 'Res_AWS-Glue_Data-Catalog', 'Glue Data Catalog', 'table schema', { w: 170 }),
+      I('athena', 280, 200, ATHENA, 'Athena engine', 'Trino based, serverless', { w: 170 }),
+      I('res', 280, 400, BUCKET, 'S3 results bucket', 'one file per query', { w: 170 }),
+      I('data', 600, 200, BUCKET, 'S3 data', 'CSV, JSON, Parquet'),
+      I('conn', 600, 400, 'Res_Amazon-Athena_Data-Source-Connectors', 'Lambda connector', 'optional', { w: 170 }),
+      I('ddb', 900, 400, 'Arch_Amazon-DynamoDB', 'Other source', 'e.g. DynamoDB'),
+      N('n', 600, 10, 340, 'Athena stores no data. A table is only a schema in the catalog. You pay per TB scanned.'),
+    ],
+    edges: [
+      E('user', 'athena', '1. SQL'),
+      E('athena', 'cat', '2. get schema', { from: 't', to: 'b' }),
+      E('athena', 'data', '3. read files', { tone: 'good' }),
+      E('athena', 'res', '4. save result', { from: 'b', to: 't' }),
+      E('athena', 'conn', undefined, { dashed: true }),
+      E('conn', 'ddb', undefined, { dashed: true }),
+    ],
+  },
+  {
+    id: 'built-glue-spark-job',
+    serviceId: 'glue',
+    title: 'Under a Glue ETL job: a short-lived Spark cluster',
+    caption:
+      'A Glue ETL job is managed Apache Spark. On each run, Glue starts workers sized in DPUs (1 DPU means 4 vCPU + 16 GB memory). ' +
+      'The Spark driver (the main process) loads your PySpark or Scala script from S3 and splits the work. Workers read the source through connectors and write to the target you choose. ' +
+      'When the job ends, the workers go away. You pay per DPU-second (1 minute minimum). Logs go to CloudWatch. Job bookmarks remember which data was already processed. ' +
+      'A Python shell job is different: one small machine, no Spark. Exam hint: if the question says serverless ETL with no cluster to manage, pick Glue.',
+    nodes: [
+      I('run', 0, 60, GLUE, 'Job run starts', 'schedule or trigger'),
+      I('src', 0, 270, BUCKET, 'Source data', 'S3, JDBC, Kafka...'),
+      G('spark', 'plain', 400, 0, 440, 440, 'Temporary Spark cluster', 'AWS runs it; you never see it'),
+      I('drv', 545, 60, GLUE, 'Spark driver', 'runs your script'),
+      G('wk', 'plain', 420, 225, 400, 186, 'Workers', 'each reads and writes its share'),
+      I('w1', 440, 270, 'Res_Server', 'Worker', 'G.1X = 1 DPU'),
+      I('w2', 650, 270, 'Res_Server', 'Worker', 'G.1X = 1 DPU'),
+      I('script', 1085, 60, BUCKET, 'aws-glue-assets bucket', 'your PySpark script', { w: 190 }),
+      I('out', 1085, 270, BUCKET, 'Target bucket', 'e.g. Parquet files', { w: 190 }),
+      I('cw', 545, 520, 'Res_Amazon-CloudWatch_Logs', 'CloudWatch Logs', 'job logs'),
+    ],
+    edges: [
+      E('run', 'drv', '1. start run'),
+      E('script', 'drv', '2. load script'),
+      E('drv', 'wk', '3. split work', { from: 'b', to: 't' }),
+      E('src', 'wk', '4. read', { tone: 'good', to: 'l' }),
+      E('wk', 'out', '5. write', { tone: 'good', from: 'r' }),
+      E('spark', 'cw', 'logs', { dashed: true, from: 'b', to: 't' }),
+    ],
+  },
+  {
+    id: 'built-glue-data-catalog',
+    serviceId: 'glue',
+    title: 'Behind the Glue Data Catalog: one table list for many engines',
+    caption:
+      'A crawler reads files in S3. Classifiers in the crawler find the file format and columns. Then the crawler writes a table to the Data Catalog. ' +
+      'The table is metadata only: names, columns, types and the S3 path. The files stay in S3. ' +
+      'The Data Catalog works like an Apache Hive metastore, so Athena, Redshift Spectrum and EMR all use the same tables. ' +
+      'Exam hint: if the question says one central schema for Athena, Spectrum and EMR, pick the Glue Data Catalog.',
+    nodes: [
+      I('crawler', 0, 0, 'Res_AWS-Glue_Crawler', 'Glue crawler', 'classifiers find format'),
+      I('s3', 0, 320, BUCKET, 'Your S3 data', 'sales/*.csv'),
+      I('cat', 300, 0, 'Res_AWS-Glue_Data-Catalog', 'Glue Data Catalog', 'tables = metadata only', { w: 180 }),
+      G('eng', 'plain', 610, -40, 230, 480, 'Engines that share it'),
+      I('athena', 650, 20, ATHENA, 'Athena'),
+      I('spec', 650, 170, RS, 'Redshift Spectrum'),
+      I('emr', 650, 320, 'Arch_Amazon-EMR', 'EMR', 'Spark, Hive'),
+      N('n', 280, 160, 260, 'Hive metastore compatible. The catalog never holds your data, only where it is and its shape.'),
+    ],
+    edges: [
+      E('crawler', 's3', '1. read files', { from: 'b', to: 't' }),
+      E('crawler', 'cat', '2. write table'),
+      E('cat', 'eng', '3. get schema', { to: 'l' }),
+      E('emr', 's3', '4. read files in S3'),
+    ],
+  },
+  {
+    id: 'built-lake-formation-vending',
+    serviceId: 'lake-formation',
+    title: 'Behind Lake Formation: check grants, hand out short-lived S3 access',
+    caption:
+      'Lake Formation is a permission layer over the Glue Data Catalog. You register an S3 path with an IAM role, and grant tables, columns and rows to people. ' +
+      'When a user runs a query, the engine (Athena, Redshift Spectrum, EMR) gets the table from the catalog, and Lake Formation checks the grants. ' +
+      'Lake Formation then gives the engine temporary credentials for that S3 path. The engine returns only the allowed columns and rows. ' +
+      'Exam hint: if the question says fine-grained access to a data lake in one place, pick Lake Formation.',
+    nodes: [
+      I('user', 0, 200, 'Res_User', 'Analyst', 'SELECT * FROM sales'),
+      I('cat', 340, 0, 'Res_AWS-Glue_Data-Catalog', 'Glue Data Catalog', 'table: sales', { w: 170 }),
+      I('athena', 340, 200, ATHENA, 'Athena', 'or Redshift, EMR', { w: 170 }),
+      I('lf', 680, 0, 'Arch_AWS-Lake-Formation', 'Lake Formation', 'grants: table, column, row', { w: 190 }),
+      I('s3', 340, 400, BUCKET, 'S3 data', 'registered location', { w: 170 }),
+      I('role', 1020, 0, 'Res_AWS-Identity-Access-Management_Role', 'IAM role', 'registered for the S3 path', { w: 180 }),
+      N('n', 680, 420, 340, 'Users need no S3 permissions. Lake Formation hands out short-lived access instead.', 'good'),
+    ],
+    edges: [
+      E('user', 'athena', '1. SQL / 6. allowed rows', { heads: 'both' }),
+      E('athena', 'cat', '2. get table', { from: 't', to: 'b' }),
+      E('cat', 'lf', '3. check grants'),
+      E('lf', 'athena', '4. temporary credentials', { tone: 'good', from: 'b', to: 'r' }),
+      E('athena', 's3', '5. read files', { from: 'b', to: 't' }),
+      E('lf', 'role', 'assumes', { dashed: true }),
+    ],
+  },
+  {
+    id: 'built-opensearch-domain',
+    serviceId: 'opensearch',
+    title: 'Under an OpenSearch domain: a cluster of nodes with EBS disks',
+    caption:
+      'A domain is an OpenSearch cluster. Each data node is an instance you choose (for example r6g.large.search), with EBS volumes for storage. ' +
+      'Each index is split into shards spread over the data nodes. A replica shard (a copy) never sits on the same node as its primary shard. With zone awareness, the replica shard goes to another AZ. ' +
+      'Optional dedicated master nodes (3 is the advice) keep the cluster state. ' +
+      'Exam hint: to get more storage, use bigger EBS volumes or more data nodes.',
+    nodes: [
+      I('app', 0, 80, APP, 'Your app', 'HTTPS endpoint'),
+      G('dom', 'plain', 360, 0, 990, 400, 'OpenSearch domain = cluster'),
+      G('az1', 'az', 390, 40, 220, 330, 'AZ a'),
+      I('n1', 425, 80, 'Res_Amazon-OpenSearch-Service_Data-Node', 'Data node', 'instance'),
+      I('e1', 425, 240, 'Res_Amazon-Elastic-Block-Store_Volume', 'EBS volume', 'primary shards'),
+      G('az2', 'az', 750, 40, 220, 330, 'AZ b'),
+      I('n2', 785, 80, 'Res_Amazon-OpenSearch-Service_Data-Node', 'Data node', 'instance'),
+      I('e2', 785, 240, 'Res_Amazon-Elastic-Block-Store_Volume', 'EBS volume', 'replica shards'),
+      I('m', 1120, 80, 'Res_Amazon-OpenSearch-Service_Cluster-Administrator-Node', 'Dedicated master nodes', 'optional', { w: 200 }),
+      N('n', 0, 440, 520, 'You see the domain endpoint, not the servers. AWS replaces failed nodes.'),
+    ],
+    edges: [
+      E('app', 'n1', '1. index + search'),
+      E('n1', 'e1', '2. store', { from: 'b', to: 't' }),
+      E('n2', 'e2', undefined, { from: 'b', to: 't' }),
+      E('n1', 'n2', '3. replica', { dashed: true }),
+      E('m', 'n2', 'cluster state', { dashed: true }),
+    ],
+  },
+  {
+    id: 'built-redshift-nodes',
+    serviceId: 'redshift',
+    title: 'Under Redshift: leader node, compute nodes, managed storage on S3',
+    caption:
+      'The leader node takes your SQL, makes a plan and sends the plan to the compute nodes. Each compute node is split into slices that work in parallel. The leader node merges the results from the compute nodes. ' +
+      'On RA3 nodes, all table data lives in Redshift Managed Storage on S3, and hot (often used) data is cached on local SSD. You pay for compute and storage separately. ' +
+      'Redshift Spectrum is a separate AWS-run fleet that reads files in your S3 bucket through external tables, without loading the files. ' +
+      'Exam hint: if the question says query S3 files from Redshift without loading the files, pick Spectrum.',
+    nodes: [
+      I('client', 0, 40, 'Res_Client', 'SQL client', 'JDBC / ODBC'),
+      G('cluster', 'plain', 240, 0, 560, 380, 'Redshift cluster (RA3 nodes)'),
+      I('leader', 445, 40, RS, 'Leader node', 'plans, merges results'),
+      I('c1', 290, 240, 'Res_Amazon-Redshift_RA3', 'Compute node', 'slices + SSD cache'),
+      I('c2', 600, 240, 'Res_Amazon-Redshift_RA3', 'Compute node', 'slices + SSD cache'),
+      I('rms', 420, 480, S3, 'Managed storage', 'on S3, all table data', { w: 200 }),
+      I('spec', 1000, 240, RS, 'Redshift Spectrum', 'separate fleet', { w: 170 }),
+      I('lake', 1000, 480, BUCKET, 'Your S3 data lake', 'files, not loaded', { w: 170 }),
+      N('n', 0, 480, 340, 'You never see the managed storage bucket or the Spectrum fleet.'),
+    ],
+    edges: [
+      E('client', 'leader', '1. SQL', { heads: 'both' }),
+      E('leader', 'c1', '2. plan', { from: 'b', to: 't' }),
+      E('leader', 'c2', undefined, { from: 'b', to: 't' }),
+      E('c1', 'rms', '3. read data', { from: 'b', to: 't', tone: 'good' }),
+      E('c2', 'rms', undefined, { from: 'b', to: 't', tone: 'good' }),
+      E('c2', 'spec', 'external tables', { dashed: true }),
+      E('spec', 'lake', 'reads in place', { from: 'b', to: 't' }),
+    ],
+  },
+  {
+    id: 'built-quicksight-spice',
+    serviceId: 'quicksight',
+    title: 'Under QuickSight: SPICE, an in-memory copy of your data',
+    caption:
+      'When you import a dataset, QuickSight copies the data into SPICE, the QuickSight in-memory engine. ' +
+      'Dashboards then read SPICE, not your database, so dashboards are fast and the source gets no extra load. ' +
+      'SPICE is refreshed on a schedule or by hand. If a dataset does not use SPICE, the dataset uses direct query: every visual asks the source live. ' +
+      'Exam hint: if the question says fast dashboards without hitting the database, import the data into SPICE.',
+    nodes: [
+      I('src', 0, 0, RS, 'Database', 'Redshift, Athena, RDS'),
+      I('files', 0, 280, S3, 'Files', 'S3, CSV, Excel'),
+      I('spice', 320, 140, QS, 'SPICE', 'in-memory copy', { w: 180 }),
+      I('dash', 640, 140, QS, 'Dashboard', 'reads SPICE', { w: 180 }),
+      I('users', 960, 140, 'Res_Users', 'Viewers'),
+      N('n', 320, 360, 420, 'Between refreshes, dashboards show the last copy, not live data.'),
+    ],
+    edges: [
+      E('src', 'spice', '1. import'),
+      E('files', 'spice'),
+      E('spice', 'dash', '2. fast reads', { tone: 'good' }),
+      E('dash', 'users', '3. view'),
+      E('dash', 'src', 'or: direct query', { dashed: true, from: 't', to: 't' }),
     ],
   },
 ];

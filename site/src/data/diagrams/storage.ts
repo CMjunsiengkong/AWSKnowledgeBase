@@ -22,8 +22,8 @@ export const storageDiagrams: Diagram[] = [
     serviceId: 'ebs',
     title: 'Move an EBS volume to another AZ or region',
     caption:
-      'An EBS volume is locked to one AZ. To move it, take a snapshot, then create a new volume from the snapshot in the AZ you want. ' +
-      'A snapshot lives at region level, so any AZ in that region can use it. ' +
+      'An EBS volume is locked to one AZ. To move the volume, take a snapshot. Then create a new volume from the snapshot in the AZ you want. ' +
+      'A snapshot lives at region level, so any AZ in that region can use the snapshot. ' +
       'To go to another region, copy the snapshot there first, then create the volume.',
     nodes: [
       G('ra', 'region', 0, 0, 900, 260, 'Region A'),
@@ -50,8 +50,9 @@ export const storageDiagrams: Diagram[] = [
     serviceId: 'ebs',
     title: 'Encrypt an existing unencrypted EBS volume',
     caption:
-      'You cannot turn on encryption for a volume that already exists. Snapshot it, copy the snapshot with encryption on (pick a KMS key), then create a new volume from the encrypted copy and attach it. ' +
-      'Shortcut: create the volume straight from the unencrypted snapshot and tick "encrypt". ' +
+      'You cannot turn on encryption for a volume that already exists. Instead, take a snapshot of the volume. Copy the snapshot with encryption on (pick a KMS key). ' +
+      'Then create a new volume from the encrypted copy, and attach the new volume. ' +
+      'A shortcut: create the new volume straight from the unencrypted snapshot and tick "encrypt". ' +
       'Everything made from an encrypted snapshot is encrypted too.',
     nodes: [
       I('vol', 0, 170, VOL, 'Old volume', 'unencrypted'),
@@ -79,7 +80,7 @@ export const storageDiagrams: Diagram[] = [
     caption:
       'EFS has one mount target (a network interface with an IP) in each AZ. EC2 instances mount the file system through the mount target in their own AZ, over NFS port 2049. ' +
       'Every instance sees the same files, so a new instance from the Auto Scaling group gets the shared content at once. ' +
-      'Exam hint: shared Linux files across AZs = EFS.',
+      'Exam hint: if the question says shared Linux files across AZs, pick EFS.',
     nodes: [
       G('region', 'region', 0, 0, 1000, 656, 'Region'),
       G('vpc', 'vpc', 20, 40, 960, 456, 'VPC'),
@@ -111,8 +112,8 @@ export const storageDiagrams: Diagram[] = [
     title: 'EFS lifecycle: Standard -> IA -> Archive',
     caption:
       'A lifecycle policy moves a file to a cheaper storage class when nobody has read it for a set number of days (console defaults: 30 days to IA, 90 days to Archive). ' +
-      'The app still sees the same file at the same path; only the price and first-byte speed change. ' +
-      'An optional setting moves a file back to Standard on its first access. Exam hint: cut EFS cost = lifecycle to IA / Archive.',
+      'The app still sees the same file at the same path. Only the price and the first-byte speed change. ' +
+      'An optional setting moves a file back to Standard on its first access. Exam hint: if the question says cut EFS cost, pick lifecycle to IA / Archive.',
     nodes: [
       I('ec2', 0, 220, EC2, 'App servers', 'read and write files'),
       G('fs', 'plain', 280, 0, 840, 490, 'One EFS file system'),
@@ -137,8 +138,8 @@ export const storageDiagrams: Diagram[] = [
     title: 'FSx for Windows File Server, Multi-AZ, joined to AD',
     caption:
       'FSx for Windows gives Windows users an SMB file share with NTFS permissions. It joins your Active Directory (AWS Managed AD or your own), so users log in with their normal accounts. ' +
-      'Multi-AZ keeps a standby file server in a second AZ; if the preferred one fails, the same DNS name points at the standby. ' +
-      'Office users reach the share over VPN or Direct Connect. Exam hint: Windows, SMB, AD = FSx for Windows.',
+      'Multi-AZ keeps a standby file server in a second AZ. If the preferred file server fails, the same DNS name points at the standby. ' +
+      'Office users reach the share over VPN or Direct Connect. Exam hint: if the question says Windows, SMB or AD, pick FSx for Windows.',
     nodes: [
       G('dc', 'onprem', 0, 140, 230, 176, 'Office'),
       I('users', 40, 190, 'Res_Users', 'Windows users', 'map \\\\fs.corp.local'),
@@ -165,9 +166,9 @@ export const storageDiagrams: Diagram[] = [
     serviceId: 'fsx',
     title: 'FSx for Lustre linked to S3 for HPC',
     caption:
-      'The Lustre file system is linked to an S3 bucket. Files show up at once, and the data loads from S3 the first time a node reads it. ' +
+      'The Lustre file system is linked to an S3 bucket. Files show up at once, and the data of a file loads from S3 the first time a node reads that file. ' +
       'Hundreds of compute nodes then read in parallel at sub-millisecond latency. Results are written to Lustre and exported back to S3. ' +
-      'Scratch = temporary and fastest, no replication. Persistent = long-term, replicated inside one AZ. Exam hint: HPC, ML, Linux cluster = Lustre.',
+      'Scratch means temporary and fastest, with no replication. Persistent means long-term, replicated inside one AZ. Exam hint: if the question says HPC, ML or Linux cluster, pick Lustre.',
     nodes: [
       G('region', 'region', 0, 0, 1060, 420, 'Region'),
       I('s3', 40, 200, BUCKET, 'S3 bucket', 'input/ and results/'),
@@ -193,7 +194,7 @@ export const storageDiagrams: Diagram[] = [
     caption:
       'On-prem apps keep using NFS or SMB. The S3 File Gateway (a VM in your data center) stores each file as an object in S3, over HTTPS. ' +
       'Recently used files stay in the local cache, so reads are fast. SMB shares can use your Active Directory for logins. ' +
-      'The gateway cannot write to Glacier directly: use an S3 lifecycle rule. Exam hint: on-prem NFS/SMB into S3 = S3 File Gateway.',
+      'The gateway cannot write to Glacier directly, so use an S3 lifecycle rule. Exam hint: if the question says on-prem NFS/SMB into S3, pick S3 File Gateway.',
     nodes: [
       G('dc', 'onprem', 0, 0, 540, 310, 'Data center'),
       I('apps', 40, 110, SERVERS, 'App servers', 'NFS / SMB clients'),
@@ -216,7 +217,7 @@ export const storageDiagrams: Diagram[] = [
     caption:
       'On-prem servers see a normal iSCSI disk. With cached volumes, the full data lives in S3 and only hot data stays in the local cache. ' +
       'Point-in-time EBS snapshots of the volume let you restore it as an EBS volume in AWS, for example for DR on EC2. ' +
-      'Stored volumes are the other mode: all data on-prem, backed up to S3 on a schedule.',
+      'Stored volumes are the other mode: all data stays on-prem and is backed up to S3 on a schedule.',
     nodes: [
       G('dc', 'onprem', 0, 0, 560, 420, 'Data center'),
       I('app', 40, 160, SERVER, 'App server', 'iSCSI initiator'),
@@ -241,9 +242,9 @@ export const storageDiagrams: Diagram[] = [
     serviceId: 'storage-gateway',
     title: 'Tape Gateway: replace physical tapes with S3 and Glacier',
     caption:
-      'Your backup software keeps writing to "tapes", but they are virtual tapes in a virtual tape library (iSCSI VTL). ' +
-      'Active tapes are stored in S3. When the backup software ejects a tape, it moves to Glacier or Glacier Deep Archive for cheap long-term keeping. ' +
-      'No change to the backup process. Exam hint: replace tape backup = Tape Gateway.',
+      'Your backup software keeps writing to "tapes", but the tapes are virtual tapes in a virtual tape library (iSCSI VTL). ' +
+      'Active tapes are stored in S3. When the backup software ejects a tape, the tape moves to Glacier or Glacier Deep Archive for cheap long-term keeping. ' +
+      'The backup process does not change. Exam hint: if the question says replace tape backup, pick Tape Gateway.',
     nodes: [
       G('dc', 'onprem', 0, 0, 560, 310, 'Data center'),
       I('bk', 40, 110, SERVER, 'Backup server', 'existing backup software'),
@@ -267,13 +268,13 @@ export const storageDiagrams: Diagram[] = [
     caption:
       'The gateway is a VM (or hardware box) in your data center. Each gateway type writes into normal AWS storage. ' +
       'S3 File Gateway stores each file as an S3 object. Volume Gateway keeps volume data in S3 and its snapshots as EBS snapshots. ' +
-      'Tape Gateway archives tapes to Glacier Flexible Retrieval or Deep Archive. Exam hint: restore a Volume Gateway snapshot as an EBS volume for EC2.',
+      'Tape Gateway archives tapes to Glacier Flexible Retrieval or Deep Archive. Exam hint: you can restore a Volume Gateway snapshot as an EBS volume for EC2.',
     nodes: [
       G('dc', 'onprem', 0, 130, 520, 190, 'Data center'),
       I('apps', 40, 180, SERVERS, 'Your servers', 'NFS / SMB / iSCSI'),
       I('gw', 300, 180, 'Arch_AWS-Storage-Gateway', 'Storage Gateway', 'VM or hardware appliance', { w: 180 }),
       G('region', 'region', 640, 0, 620, 470, 'Region'),
-      I('s3', 700, 40, BUCKET, 'S3 bucket', 'File Gateway: files as objects'),
+      I('s3', 700, 40, BUCKET, 'S3 bucket', 'File Gateway: files as objects', { w: 190 }),
       I('snap', 700, 190, SNAP, 'EBS snapshots', 'Volume Gateway backups'),
       I('gl', 700, 340, 'Res_Amazon-Simple-Storage-Service_S3-Glacier-Deep-Archive', 'Glacier / Deep Archive', 'Tape Gateway archive', { w: 190 }),
       I('ebs', 1040, 190, VOL, 'EBS volume', 'restored for EC2'),
@@ -293,9 +294,9 @@ export const storageDiagrams: Diagram[] = [
     serviceId: 'backup',
     title: 'AWS Backup plan by tag, copied to another region',
     caption:
-      'A backup plan sets the schedule and how long to keep backups. It picks resources by tag, so any new resource tagged backup=prod is covered at once. ' +
+      'A backup plan sets the schedule and how long to keep backups. The plan picks resources by tag, so any new resource tagged backup=prod is covered at once. ' +
       'Backups land in a backup vault. A copy rule sends each recovery point to a vault in another region (or another account) for disaster recovery. ' +
-      'Exam hint: one central, policy-based backup for many services = AWS Backup.',
+      'Exam hint: if the question says one central, policy-based backup for many services, pick AWS Backup.',
     nodes: [
       G('ra', 'region', 0, 0, 950, 500, 'Region A'),
       I('plan', 25, 180, 'Res_AWS-Backup_Backup-Plan', 'Backup plan', 'daily 02:00, keep 35 days'),
@@ -321,7 +322,7 @@ export const storageDiagrams: Diagram[] = [
     caption:
       'A backup policy in AWS Organizations pushes the same backup plan to every member account. ' +
       'Each account stores its backups in a vault with Vault Lock. In compliance mode, after the grace period nobody can delete a backup or shorten its retention, not even the root user. ' +
-      'Exam hint: backups that must never be deleted (WORM) = Vault Lock.',
+      'Exam hint: if the question says backups must never be deleted (WORM), pick Vault Lock.',
     nodes: [
       I('org', 0, 190, 'Arch_AWS-Organizations', 'Organizations', 'backup policy (management)', { w: 170 }),
       G('acA', 'plain', 300, 0, 550, 210, 'Member account A'),
@@ -348,9 +349,9 @@ export const storageDiagrams: Diagram[] = [
     serviceId: 'dms',
     title: 'Oracle to Aurora PostgreSQL with SCT + DMS',
     caption:
-      'Different engines need two tools. SCT converts the schema and code (tables, views, procedures) from Oracle to PostgreSQL and creates it on the target. ' +
+      'Different engines need two tools. SCT converts the schema and code (tables, views, procedures) from Oracle to PostgreSQL, and creates the converted schema on the target. ' +
       'DMS then copies the data: a full load first, then CDC (change data capture) keeps the target in sync while the source stays online. ' +
-      'Cut over when ready. Same engine (Oracle to RDS Oracle)? Skip SCT, DMS only.',
+      'Cut over when ready. If both sides use the same engine (Oracle to RDS Oracle), skip SCT and use DMS only.',
     nodes: [
       G('dc', 'onprem', 0, 0, 230, 400, 'Data center'),
       I('ora', 40, 60, DB, 'Oracle database', 'source, stays online'),
@@ -399,9 +400,9 @@ export const storageDiagrams: Diagram[] = [
     serviceId: 'mgn',
     title: 'MGN lift and shift: replicate, test, cut over',
     caption:
-      'Install the replication agent on each source server (physical, VMware, or another cloud). It copies the disks block by block, all the time, to cheap EC2 and EBS in a staging subnet. ' +
-      'Launch a test instance first. At cutover, MGN launches right-sized production EC2 from the latest data; downtime is minutes. ' +
-      'Exam hint: rehost servers with no code change = MGN.',
+      'You install the replication agent on each source server (physical, VMware, or another cloud). The agent copies the disks block by block, all the time, to cheap EC2 and EBS in a staging subnet. ' +
+      'You launch a test instance first. At cutover, MGN launches right-sized production EC2 from the latest data, so downtime is only minutes. ' +
+      'Exam hint: if the question says rehost servers with no code change, pick MGN.',
     nodes: [
       G('dc', 'onprem', 0, 0, 230, 440, 'Data center'),
       I('s1', 40, 90, SERVER, 'Source server', '+ replication agent'),
@@ -432,7 +433,7 @@ export const storageDiagrams: Diagram[] = [
     caption:
       'The Agentless Collector runs as a VM in VMware vCenter and reads VM config and performance (CPU, memory, disk). ' +
       'The Discovery Agent runs on each server (any kind) and adds running processes and network connections. ' +
-      'Data is shown in Migration Hub, where you group servers into apps and plan which tool moves each one.',
+      'The collected data is shown in Migration Hub. There you group servers into apps and plan which tool moves each app.',
     nodes: [
       G('dc', 'onprem', 0, 0, 470, 400, 'Data center'),
       I('vms', 30, 70, SERVERS, 'VMware VMs', 'managed by vCenter'),
@@ -459,7 +460,7 @@ export const storageDiagrams: Diagram[] = [
     serviceId: 'drs',
     title: 'Elastic Disaster Recovery: replicate, fail over, fail back',
     caption:
-      'An agent on each server copies its disks block by block, all the time, into a small, cheap staging area in AWS. ' +
+      'An agent on each server copies the server disks block by block, all the time, into a small, cheap staging area in AWS. ' +
       'If the data center fails, DRS launches recovery EC2 instances from the latest point in time: RPO in seconds, RTO in minutes. ' +
       'When the site is back, you fail back by replicating the other way. You pay little until a failover.',
     nodes: [
@@ -489,7 +490,7 @@ export const storageDiagrams: Diagram[] = [
     caption:
       'A DataSync agent (a VM next to your NAS) reads files over NFS or SMB and sends them, encrypted, to the DataSync service. ' +
       'The task runs on a schedule (hourly, daily, weekly) and copies only what changed. It keeps file metadata and permissions, and checks the data after copy. ' +
-      'Targets: S3 (any class), EFS or FSx. It is scheduled, not continuous.',
+      'Targets: S3 (any class), EFS or FSx. DataSync is scheduled, not continuous.',
     nodes: [
       G('dc', 'onprem', 0, 100, 490, 270, 'Data center'),
       I('nas', 40, 160, 'Res_Disk', 'NAS / file server', 'NFS or SMB share'),
@@ -545,7 +546,7 @@ export const storageDiagrams: Diagram[] = [
     caption:
       'Partners keep their SFTP clients and connect to a managed SFTP endpoint, using your own host name in Route 53. ' +
       'Users are checked by the service itself or by an external identity provider (AD, or a Lambda / API Gateway custom IdP). ' +
-      'The service assumes an IAM role to write the files into S3 or EFS. Exam hint: FTP / FTPS / SFTP into S3 or EFS = Transfer Family.',
+      'The service assumes an IAM role to write the files into S3 or EFS. Exam hint: if the question says FTP / FTPS / SFTP into S3 or EFS, pick Transfer Family.',
     nodes: [
       I('partners', 0, 180, 'Res_Users', 'Partners', 'SFTP client'),
       I('r53', 300, 0, 'Arch_Amazon-Route-53', 'Route 53', 'sftp.example.com'),
@@ -571,8 +572,8 @@ export const storageDiagrams: Diagram[] = [
     serviceId: 'snow',
     title: 'Snowball import: ship data to S3, then lifecycle to Glacier',
     caption:
-      'When the network is too slow (the copy would take over a week), order a Snowball import job. AWS ships the device, you copy data onto it locally, and ship it back. ' +
-      'AWS loads the data into your S3 bucket. Snowball cannot import into Glacier directly: an S3 lifecycle rule moves it there. ' +
+      'When the network is too slow (the copy would take over a week), you order a Snowball import job. AWS ships the device. You copy data onto the device locally, then ship the device back. ' +
+      'AWS loads the data into your S3 bucket. Snowball cannot import into Glacier directly, so an S3 lifecycle rule moves the data there. ' +
       'Note: since 7 Nov 2025, Snowball Edge is only for existing customers.',
     nodes: [
       G('dc', 'onprem', 0, 0, 530, 376, 'Data center'),
@@ -598,7 +599,7 @@ export const storageDiagrams: Diagram[] = [
     title: 'Snowball Edge compute at a site with no network',
     caption:
       'At a remote site with no internet (a ship, a mine, a field camp), a Compute Optimized Snowball Edge runs EC2 instances and Lambda functions locally. ' +
-      'It processes sensor or video data on site, for example ML inference or transcoding, and shows results to local staff. ' +
+      'The Snowball Edge processes sensor or video data on site, for example ML inference or transcoding, and shows results to local staff. ' +
       'Later the device is shipped back and the data is loaded into S3.',
     nodes: [
       G('site', 'onprem', 0, 0, 890, 406, 'Remote site, no network'),
@@ -616,6 +617,210 @@ export const storageDiagrams: Diagram[] = [
       E('sens', 'fn', 'events'),
       E('ec2', 'staff', '2. results on site'),
       E('sb', 's3', '3. ship back, import', { dashed: true }),
+    ],
+  },
+
+  // ---------------- Built on (behind the scenes) ----------------
+  {
+    id: 'built-ebs-snapshots',
+    serviceId: 'ebs',
+    title: 'Under EBS: a network disk in one AZ, snapshots kept in S3',
+    caption:
+      'An EBS volume is network storage, not a disk inside the server. It lives in one AZ and is copied inside that AZ only. ' +
+      'Snapshots are stored in Amazon S3, in buckets AWS manages and you cannot see. The first snapshot stores all used blocks. Later snapshots store only changed blocks. ' +
+      'Because S3 is Regional, any AZ can make a new volume from a snapshot. ' +
+      'Exam hint: to move a volume to another AZ, snapshot it and create a new volume from the snapshot.',
+    nodes: [
+      G('region', 'region', 0, 0, 1000, 540, 'Region'),
+      G('aza', 'az', 30, 50, 230, 430, 'AZ a'),
+      I('ec2a', 70, 100, EC2, 'EC2 instance'),
+      I('vola', 70, 330, VOL, 'EBS volume', 'copied inside AZ a'),
+      G('s3', 'plain', 380, 150, 240, 330, 'Amazon S3', 'AWS managed, hidden'),
+      I('snap1', 425, 200, SNAP, 'Snapshot 1', 'all used blocks'),
+      I('snap2', 425, 360, SNAP, 'Snapshot 2', 'changed blocks only'),
+      G('azb', 'az', 740, 50, 230, 430, 'AZ b'),
+      I('ec2b', 780, 100, EC2, 'EC2 instance'),
+      I('volb', 780, 330, VOL, 'New EBS volume', 'made from snapshot'),
+      N('n1', 0, 570, 620, 'Deleting a snapshot never breaks the others. Only its unique blocks go.'),
+    ],
+    edges: [
+      E('ec2a', 'vola', '1. over the network', { from: 'b', to: 't' }),
+      E('vola', 'snap1', '2. first', { from: 'r', to: 'l' }),
+      E('vola', 'snap2', '3. later', { from: 'r', to: 'l' }),
+      E('snap2', 'volb', '4. restore', { tone: 'good' }),
+      E('volb', 'ec2b', 'attach', { from: 't', to: 'b' }),
+    ],
+  },
+  {
+    id: 'built-efs-mount-targets',
+    serviceId: 'efs',
+    title: 'Under EFS: NFS v4 through one mount target per AZ',
+    caption:
+      'EFS speaks the standard NFS v4 protocol (4.0 and 4.1) on port 2049. ' +
+      'In each AZ you create a mount target: a network interface with an IP address in your subnet. ' +
+      'Servers, containers and Lambda in that AZ mount the file system through that mount target, like any network drive. ' +
+      'A Regional file system stores its data in several AZs, so all clients see the same files. ' +
+      'Exam hint: the mount target security group must allow NFS (port 2049) from the clients.',
+    nodes: [
+      G('region', 'region', 0, 0, 1060, 520, 'Region'),
+      G('aza', 'az', 30, 50, 520, 200, 'AZ a'),
+      I('ec2', 70, 110, EC2, 'EC2 (Linux)', 'NFS client'),
+      I('mta', 360, 110, 'Res_Amazon-VPC_Elastic-Network-Interface', 'Mount target', 'an IP in your subnet'),
+      G('azb', 'az', 30, 290, 520, 200, 'AZ b'),
+      I('lam', 70, 350, 'Arch_AWS-Lambda', 'Lambda', 'or a container'),
+      I('mtb', 360, 350, 'Res_Amazon-VPC_Elastic-Network-Interface', 'Mount target', 'an IP in your subnet'),
+      I('efs', 820, 230, 'Res_Amazon-Elastic-File-System_File-System', 'EFS file system', 'data stored in several AZs', { w: 170 }),
+      N('n1', 0, 550, 560, 'Clients use the mount target in their own AZ.'),
+    ],
+    edges: [
+      E('ec2', 'mta', '1. NFS v4'),
+      E('lam', 'mtb', '1. NFS v4'),
+      E('mta', 'efs', '2. same files', { tone: 'good' }),
+      E('mtb', 'efs', '2. same files', { tone: 'good' }),
+    ],
+  },
+  {
+    id: 'built-fsx-real-filesystems',
+    serviceId: 'fsx',
+    title: 'Under FSx: four real file systems, run by AWS',
+    caption:
+      'FSx is not one new file system. Each type is the real product, set up and run by AWS: Windows File Server, Lustre, NetApp ONTAP or OpenZFS. ' +
+      'So clients use the normal protocol and tools of that product. ' +
+      'FSx for Lustre can also link to an S3 bucket: S3 objects show up as files, and changed files can be exported back. ' +
+      'Exam hint: pick the FSx type by the file system the app already needs.',
+    nodes: [
+      I('win', 0, 50, SERVERS, 'Windows servers', 'SMB, Active Directory'),
+      I('hpc', 0, 190, EC2S, 'Linux HPC nodes', 'Lustre client'),
+      I('mix', 0, 330, SERVERS, 'Linux + Windows apps', 'NAS users', { w: 170 }),
+      I('lin', 0, 470, SERVERS, 'Linux apps', 'NFS client'),
+      G('aws', 'region', 320, 0, 720, 600, 'AWS manages these'),
+      I('fw', 370, 50, 'Arch_Amazon-FSx-for-WFS', 'FSx for Windows File Server', 'Windows Server', { w: 220 }),
+      I('fl', 370, 190, 'Arch_Amazon-FSx-for-Lustre', 'FSx for Lustre', 'Lustre', { w: 220 }),
+      I('fo', 370, 330, 'Arch_Amazon-FSx-for-NetApp-ONTAP', 'FSx for NetApp ONTAP', 'NetApp ONTAP', { w: 220 }),
+      I('fz', 370, 470, 'Arch_Amazon-FSx-for-OpenZFS', 'FSx for OpenZFS', 'OpenZFS', { w: 220 }),
+      I('s3', 840, 190, BUCKET, 'S3 bucket', 'linked to Lustre'),
+    ],
+    edges: [
+      E('win', 'fw', 'SMB'),
+      E('hpc', 'fl', 'Lustre'),
+      E('mix', 'fo', 'NFS, SMB, iSCSI'),
+      E('lin', 'fz', 'NFS'),
+      E('fl', 's3', 'import / export', { dashed: true, heads: 'both' }),
+    ],
+  },
+  {
+    id: 'built-backup-native',
+    serviceId: 'backup',
+    title: 'Under AWS Backup: each service makes its own backup',
+    caption:
+      'A backup plan says when to back up and which resources (often by tag). AWS Backup then asks each service to use its own backup. ' +
+      'For EC2, that is an AMI built from EBS snapshots. For FSx, it is the FSx built-in backup. ' +
+      'Every backup is listed as a recovery point in a backup vault, and can be copied to a vault in another region. ' +
+      'Exam hint: if the question says one central place for backup schedules, retention and cross-region copies, pick AWS Backup.',
+    nodes: [
+      G('ra', 'region', 0, 0, 1240, 440, 'Region A'),
+      I('plan', 30, 170, 'Res_AWS-Backup_Backup-Plan', 'Backup plan', 'schedule + tag rule'),
+      I('bk', 290, 170, 'Arch_AWS-Backup', 'AWS Backup'),
+      I('ec2', 540, 50, EC2, 'EC2 instance', 'tag backup=daily'),
+      I('fsx', 540, 290, 'Arch_Amazon-FSx', 'FSx file system', 'tag backup=daily'),
+      I('ami', 820, 50, SNAP, 'AMI + EBS snapshots', 'made by EC2 and EBS', { w: 170 }),
+      I('fsxbk', 820, 290, 'Res_AWS-Backup_Storage', 'FSx backup', 'made by FSx', { w: 170 }),
+      I('vault', 1060, 170, VAULT, 'Backup vault', 'lists recovery points'),
+      G('rb', 'region', 1020, 480, 230, 170, 'Region B'),
+      I('vault2', 1060, 530, VAULT, 'Backup vault', 'copy'),
+    ],
+    edges: [
+      E('plan', 'bk', '1. schedule'),
+      E('bk', 'ec2', '2. back up'),
+      E('bk', 'fsx', '2. back up'),
+      E('ec2', 'ami', '3. own backup'),
+      E('fsx', 'fsxbk', '3. own backup'),
+      E('ami', 'vault', undefined, { from: 'r', to: 't' }),
+      E('fsxbk', 'vault', '4. recorded', { from: 'r', to: 'l' }),
+      E('vault', 'vault2', '5. copy', { from: 'b', to: 't', tone: 'good' }),
+    ],
+  },
+  {
+    id: 'built-dms-replication-instance',
+    serviceId: 'dms',
+    title: 'Under DMS: a replication instance (EC2) in your VPC',
+    caption:
+      'DMS creates a replication instance, a managed EC2 instance, in a subnet of your VPC. ' +
+      'Source and target endpoints hold the connection details. A task first copies all data (full load), then keeps copying changes (CDC) read from the source database log. ' +
+      'With Multi-AZ, DMS keeps a standby replication instance in another AZ, in sync, for failover. ' +
+      'Exam hint: the replication instance needs network access to both databases.',
+    nodes: [
+      G('dc', 'onprem', 0, 110, 230, 190, 'Data center'),
+      I('src', 40, 160, DB, 'Source database', 'Oracle'),
+      G('region', 'region', 480, 0, 640, 560, 'Region'),
+      G('vpc', 'vpc', 510, 40, 580, 480, 'Your VPC'),
+      G('aza', 'az', 540, 90, 230, 180, 'AZ a'),
+      I('ri', 580, 145, 'Arch_AWS-Database-Migration-Service', 'Replication instance', 'EC2, made by DMS', { w: 170 }),
+      G('azb', 'az', 540, 330, 230, 170, 'AZ b'),
+      I('sb', 580, 380, 'Arch_AWS-Database-Migration-Service', 'Standby instance', 'Multi-AZ only', { w: 170 }),
+      I('tgt', 910, 145, 'Res_Amazon-Aurora-PostgreSQL-Instance', 'Target database', 'Aurora PostgreSQL'),
+      N('n1', 0, 600, 560, 'Endpoints = connection details for source and target.'),
+    ],
+    edges: [
+      E('src', 'ri', '1. full load + CDC', { tone: 'good' }),
+      E('ri', 'tgt', '2. write'),
+      E('ri', 'sb', 'sync copy', { dashed: true, from: 'b', to: 't' }),
+    ],
+  },
+  {
+    id: 'built-drs-staging',
+    serviceId: 'drs',
+    title: 'Under Elastic Disaster Recovery: a cheap staging area in AWS',
+    caption:
+      'An agent on each source server copies disk blocks to AWS, all the time, as they are written. ' +
+      'In a staging area subnet in your account, lightweight replication servers (small EC2) write the blocks to low-cost EBS volumes and take point-in-time snapshots. ' +
+      'On failover, DRS launches recovery EC2 instances from those snapshots. ' +
+      'Exam hint: you pay for small servers and cheap disks until a failover.',
+    nodes: [
+      G('dc', 'onprem', 0, 50, 240, 200, 'Data center'),
+      I('srv', 45, 100, SERVER, 'Source server', '+ replication agent'),
+      G('region', 'region', 360, 0, 940, 560, 'Recovery region'),
+      G('stg', 'private', 390, 40, 500, 200, 'Staging area subnet'),
+      I('rep', 420, 100, EC2, 'Replication server', 'small, low-cost EC2', { w: 170 }),
+      I('vols', 690, 100, VOL, 'Staging EBS volumes', 'low-cost disks', { w: 170 }),
+      I('snaps', 690, 380, SNAP, 'EBS snapshots', 'point in time', { w: 170 }),
+      G('rec', 'private', 1000, 330, 260, 190, 'Recovery subnet'),
+      I('ec2', 1055, 380, EC2, 'Recovery instance', 'launched on failover'),
+      N('n1', 390, 290, 260, 'Until failover, nothing big runs here.'),
+    ],
+    edges: [
+      E('srv', 'rep', '1. block copy'),
+      E('rep', 'vols', '2. write'),
+      E('vols', 'snaps', '3. snapshots', { from: 'b', to: 't' }),
+      E('snaps', 'ec2', '4. failover', { tone: 'good' }),
+    ],
+  },
+  {
+    id: 'built-datasync-agent',
+    serviceId: 'datasync',
+    title: 'Under DataSync: an agent VM next to your storage',
+    caption:
+      'For on-prem storage, you deploy the DataSync agent, a VM, next to your NAS or file server. ' +
+      'The agent reads the files and sends them, encrypted with TLS, to the DataSync service. The service writes them to S3, EFS or FSx and checks the data after the copy. ' +
+      'Between AWS storage services in one account, no agent is needed. ' +
+      'Exam hint: if the question says online file copy to AWS, pick DataSync with an on-prem agent. If it says ongoing hybrid access, pick Storage Gateway.',
+    nodes: [
+      G('dc', 'onprem', 0, 100, 500, 220, 'Data center'),
+      I('nas', 40, 190, 'Res_Disk', 'NAS / file server', 'NFS / SMB / HDFS'),
+      I('agent', 310, 190, 'Res_AWS-Datasync_Agent', 'DataSync agent', 'VM near your storage'),
+      N('n1', 0, 360, 500, 'After the copy, DataSync checks the data matches.', 'good'),
+      G('region', 'region', 640, 0, 640, 480, 'Region'),
+      I('ds', 690, 190, DATASYNC, 'DataSync service', 'runs the task'),
+      I('s3', 1080, 50, BUCKET, 'S3 bucket'),
+      I('efs', 1080, 190, EFS, 'EFS'),
+      I('fsx', 1080, 330, 'Arch_Amazon-FSx', 'FSx'),
+    ],
+    edges: [
+      E('nas', 'agent', '1. read'),
+      E('agent', 'ds', '2. send (TLS)', { tone: 'good' }),
+      E('ds', 's3'),
+      E('ds', 'efs', '3. write'),
+      E('ds', 'fsx'),
     ],
   },
 ];

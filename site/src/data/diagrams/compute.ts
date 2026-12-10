@@ -26,8 +26,8 @@ export const computeDiagrams: Diagram[] = [
     title: 'Auto Scaling on a CloudWatch alarm behind an ALB',
     caption:
       'The ALB spreads traffic over the instances in the Auto Scaling group. A target tracking policy keeps average CPU near 40%. ' +
-      'When CPU goes above, the alarm fires and the ASG adds an instance; when it falls, the ASG removes one. ' +
-      'New instances register with the ALB target group by themselves. Exam hint: target tracking is the simplest policy and creates the alarms for you.',
+      'When CPU goes above 40%, the alarm fires and the ASG adds an instance. When CPU falls, the ASG removes an instance. ' +
+      'New instances register with the ALB target group by themselves. Exam hint: target tracking is the simplest policy, and it creates the alarms for you.',
     nodes: [
       I('users', 0, 150, 'Res_Users', 'Users'),
       I('alb', 230, 150, ALB, 'Application Load Balancer', 'target group', { h: 110 }),
@@ -52,9 +52,9 @@ export const computeDiagrams: Diagram[] = [
     serviceId: 'asg',
     title: 'ELB health check: ASG replaces an unhealthy instance',
     caption:
-      'The ALB health-checks each instance. When one fails, the ASG (with health check type set to ELB) marks it unhealthy. ' +
-      'The ASG terminates it and launches a new one from the launch template, so capacity comes back by itself. ' +
-      'Exam hint: by default the ASG only uses EC2 status checks; turn on ELB health checks to catch a broken app.',
+      'The ALB health-checks each instance. When an instance fails the check, the ASG marks that instance unhealthy, because the ASG health check type is set to ELB. ' +
+      'The ASG terminates the unhealthy instance and launches a new instance from the launch template. So capacity comes back by itself. ' +
+      'Exam hint: by default the ASG only uses EC2 status checks. Turn on ELB health checks to catch a broken app.',
     nodes: [
       I('users', 0, 170, 'Res_Users', 'Users'),
       I('alb', 230, 170, ALB, 'Application Load Balancer', 'health check: /health', { h: 110 }),
@@ -78,9 +78,9 @@ export const computeDiagrams: Diagram[] = [
     serviceId: 'asg',
     title: 'Scale EC2 workers on SQS backlog per instance',
     caption:
-      'Producers put jobs in an SQS queue and EC2 workers poll it. A custom metric divides queue depth by the number of running workers. ' +
-      'Target tracking keeps that number near a target (here 10 messages per worker), adding workers when the backlog grows and removing them when it shrinks. ' +
-      'Exam hint: scale on backlog per instance, not on CPU, for queue workers.',
+      'Producers put jobs in an SQS queue, and EC2 workers poll the queue. A custom metric divides the queue depth by the number of running workers. ' +
+      'Target tracking keeps that backlog per worker near a target (here 10 messages per worker). Target tracking adds workers when the backlog grows, and removes workers when the backlog shrinks. ' +
+      'Exam hint: for queue workers, scale on backlog per instance, not on CPU.',
     nodes: [
       I('prod', 0, 260, APP, 'Producer app', 'sends jobs'),
       I('sqs', 270, 260, SQS, 'SQS queue', 'ApproximateNumberOfMessages', { w: 190 }),
@@ -107,9 +107,9 @@ export const computeDiagrams: Diagram[] = [
     serviceId: 'lambda',
     title: 'Serverless thumbnails: S3 event triggers Lambda',
     caption:
-      'A user uploads a photo to S3. The S3 event notification invokes a Lambda function, which makes a thumbnail and saves it to another bucket. ' +
-      'It also writes the metadata (name, size, date) to DynamoDB. No servers run while nothing is uploaded. ' +
-      'Exam hint: S3 event -> Lambda is the classic serverless file-processing answer.',
+      'A user uploads a photo to S3. The S3 event notification invokes a Lambda function. The function makes a thumbnail and saves the thumbnail to another bucket. ' +
+      'The function also writes the metadata (name, size, date) to DynamoDB. No servers run while nothing is uploaded. ' +
+      'Exam hint: an S3 event that invokes Lambda is the classic serverless file-processing answer.',
     nodes: [
       I('user', 0, 120, 'Res_Users', 'User', 'uploads photo.jpg'),
       I('src', 240, 120, BUCKET, 'Source bucket', 'uploads/photo.jpg'),
@@ -130,9 +130,9 @@ export const computeDiagrams: Diagram[] = [
     serviceId: 'lambda',
     title: 'Lambda in a VPC reaches RDS through RDS Proxy',
     caption:
-      'Lambda is attached to private subnets of your VPC, so it gets an ENI and can reach private resources. ' +
-      'Thousands of invocations connect to RDS Proxy, which keeps a small pool of shared connections to the database. Credentials stay in Secrets Manager. ' +
-      'Exam hint: "too many connections" from Lambda = RDS Proxy. The proxy is never public, so Lambda must be in the VPC.',
+      'Lambda is attached to private subnets of your VPC. So Lambda gets an ENI and can reach private resources. ' +
+      'Thousands of invocations connect to RDS Proxy. RDS Proxy keeps a small pool of shared connections to the database. Credentials stay in Secrets Manager. ' +
+      'Exam hint: if Lambda causes "too many connections", use RDS Proxy. The proxy is never public, so Lambda must be in the VPC.',
     nodes: [
       I('clients', 0, 150, 'Res_Users', 'Clients', 'thousands of requests'),
       G('vpc', 'vpc', 280, 0, 900, 380, 'VPC'),
@@ -156,9 +156,9 @@ export const computeDiagrams: Diagram[] = [
     serviceId: 'lambda',
     title: 'Serverless REST API: API Gateway, Lambda, DynamoDB',
     caption:
-      'Users call a REST API on API Gateway. It checks the user (here with Cognito), applies throttling, and invokes a Lambda function. ' +
-      'The function reads and writes a DynamoDB table. Every part scales by itself and you pay per request. ' +
-      'Exam hint: "serverless API with no servers to manage" = API Gateway + Lambda + DynamoDB.',
+      'Users call a REST API on API Gateway. API Gateway checks the user (here with Cognito), applies throttling, and invokes a Lambda function. ' +
+      'The function reads and writes a DynamoDB table. Every part scales by itself, and you pay per request. ' +
+      'Exam hint: for a "serverless API with no servers to manage", use API Gateway + Lambda + DynamoDB.',
     nodes: [
       I('users', 0, 120, 'Res_Users', 'Users', 'mobile / web app'),
       I('api', 300, 120, 'Arch_Amazon-API-Gateway', 'API Gateway', 'REST API, throttling'),
@@ -182,8 +182,8 @@ export const computeDiagrams: Diagram[] = [
     title: 'Beanstalk web tier + worker tier linked by SQS',
     caption:
       'The web environment serves users through a load balancer and an Auto Scaling group. Slow jobs (video encode, email) go into an SQS queue. ' +
-      'The worker environment has a daemon on each instance that pulls messages and POSTs them to your app on localhost. ' +
-      'Exam hint: "decouple long tasks" in Beanstalk = worker tier. Periodic tasks go in cron.yaml.',
+      'In the worker environment, each instance runs a daemon. The daemon pulls messages from the queue and POSTs each message to your app on localhost. ' +
+      'Exam hint: to "decouple long tasks" in Beanstalk, use the worker tier. Periodic tasks go in cron.yaml.',
     nodes: [
       I('users', 0, 170, 'Res_Users', 'Users'),
       G('web', 'plain', 240, 0, 440, 420, 'Web server environment', 'ELB + ASG'),
@@ -210,9 +210,9 @@ export const computeDiagrams: Diagram[] = [
     serviceId: 'elastic-beanstalk',
     title: 'Beanstalk blue/green: swap environment URLs',
     caption:
-      'Blue runs v1 and serves users. You deploy v2 to a new green environment and test it on its own URL. ' +
+      'The blue environment runs v1 and serves users. You deploy v2 to a new green environment, and you test v2 on the green environment\'s own URL. ' +
       'Then "Swap environment URLs" swaps the CNAMEs, so users go to green. To roll back, swap again. ' +
-      'Exam hint: zero downtime and instant rollback = blue/green with a URL swap. Keep the database outside the environments.',
+      'Exam hint: for zero downtime and instant rollback, use blue/green with a URL swap. Keep the database outside the environments.',
     nodes: [
       I('users', 0, 200, 'Res_Users', 'Users'),
       I('dns', 280, 200, 'Arch_Amazon-Route-53', 'Environment URL', 'myapp.elasticbeanstalk.com', { w: 190 }),
@@ -239,15 +239,15 @@ export const computeDiagrams: Diagram[] = [
     title: 'Under Beanstalk: one CloudFormation stack builds the web stack',
     caption:
       'You upload code. Beanstalk writes a CloudFormation template for the environment. CloudFormation then builds normal resources in your account: ' +
-      'load balancer, Auto Scaling group, launch template, security group, and EC2 from the group. Resources you add in .ebextensions join the same template. ' +
+      'a load balancer, an Auto Scaling group, a launch template, a security group, and EC2 instances launched by the group. Resources you add in .ebextensions join the same template. ' +
       'Exam hint: Beanstalk itself is free; you pay for what the stack builds.',
     nodes: [
       I('dev', 0, 150, 'Res_Users', 'You', 'upload code'),
       I('eb', 230, 150, 'Arch_AWS-Elastic-Beanstalk', 'Elastic Beanstalk', 'environment'),
       I('cfn', 500, 150, 'Res_AWS-CloudFormation_Stack', 'CloudFormation stack', 'made by Beanstalk', { w: 170, h: 110 }),
-      G('res', 'plain', 800, 0, 520, 400, 'Resources in your account'),
+      G('res', 'plain', 800, 0, 520, 460, 'Resources in your account'),
       I('alb', 830, 50, ALB, 'Load balancer', 'AWSEBLoadBalancer'),
-      N('sg', 830, 420, 260, 'Security group: AWSEBSecurityGroup'),
+      N('sg', 830, 390, 260, 'Security group: AWSEBSecurityGroup'),
       I('asg', 830, 260, ASG, 'Auto Scaling group', 'AWSEBAutoScalingGroup'),
       I('ec2', 1110, 260, EC2, 'EC2 instances', 'from launch template'),
       N('ebx', 230, 330, 390, '.ebextensions Resources: added to the same template. Any CloudFormation type works.'),
@@ -267,9 +267,9 @@ export const computeDiagrams: Diagram[] = [
     serviceId: 'batch',
     title: 'AWS Batch: S3 upload starts a job on Spot instances',
     caption:
-      'A file lands in the input bucket. An EventBridge rule submits a job to a Batch job queue. ' +
-      'Batch launches the right size of Spot instances in a managed compute environment, runs the Docker job, writes results to S3, then scales back to zero. ' +
-      'Exam hint: long batch jobs with no 15-minute limit and low cost = Batch on Spot.',
+      'A file lands in the input bucket. An EventBridge rule then submits a job to a Batch job queue. ' +
+      'Batch launches the right size of Spot instances in a managed compute environment. The Spot instances run the Docker job and write the results to S3. Then Batch scales the compute environment back to zero. ' +
+      'Exam hint: for long batch jobs at low cost, with no 15-minute limit, use Batch on Spot.',
     nodes: [
       I('user', 0, 0, 'Res_Users', 'User', 'uploads raw data'),
       I('in', 0, 200, BUCKET, 'Input bucket'),
@@ -297,9 +297,9 @@ export const computeDiagrams: Diagram[] = [
     serviceId: 'outposts',
     title: 'Outposts: a subnet of your VPC in your own data center',
     caption:
-      'AWS installs and manages an Outpost rack in your data center. You create a subnet of your VPC on it and run EC2 and EBS there with the same APIs. ' +
-      'The service link connects the Outpost back to its parent Region for management and VPC traffic. Local servers reach it through the local gateway with low latency. ' +
-      'Exam hint: same AWS services on premises, low latency or data residency = Outposts.',
+      'AWS installs and manages an Outpost rack in your data center. You create a subnet of your VPC on the Outpost. Then you run EC2 and EBS on the Outpost with the same APIs. ' +
+      'The service link connects the Outpost back to its parent Region, for management and VPC traffic. Local servers reach the Outpost through the local gateway with low latency. ' +
+      'Exam hint: for the same AWS services on premises, low latency or data residency, use Outposts.',
     nodes: [
       G('region', 'region', 0, 0, 500, 440, 'AWS Region (parent)'),
       G('vpc', 'vpc', 25, 40, 450, 380, 'VPC 10.0.0.0/16'),
@@ -328,7 +328,7 @@ export const computeDiagrams: Diagram[] = [
     caption:
       'Your vSphere data center connects to a VMware SDDC that runs on AWS bare metal in an AWS Region. You move VMs with the same VMware tools (vCenter, vMotion, HCX). ' +
       'VMs in the SDDC can use native AWS services such as S3 and RDS over the private AWS network. ' +
-      'Exam hint: existing VMware, keep the same tools, extend or migrate to AWS or use it for DR = VMware Cloud on AWS.',
+      'Exam hint: if you have existing VMware, want to keep the same tools, and want to extend or migrate to AWS or use AWS for DR, use VMware Cloud on AWS.',
     nodes: [
       G('dc', 'onprem', 0, 0, 230, 380, 'Your data center'),
       I('vs', 40, 140, 'Res_Servers', 'vSphere cluster', 'VMs, vCenter'),
@@ -352,9 +352,9 @@ export const computeDiagrams: Diagram[] = [
     serviceId: 'ecs',
     title: 'ECS on Fargate behind an ALB across 2 AZs',
     caption:
-      'An ECS service keeps 4 Fargate tasks running, spread over two AZs. Each task has its own ENI and private IP, and registers with the ALB target group by IP. ' +
+      'An ECS service keeps 4 Fargate tasks running, spread over two AZs. Each task has its own ENI and private IP. Each task registers with the ALB target group by IP. ' +
       'Tasks pull the container image from ECR. If a task or an AZ fails, the service starts new tasks. ' +
-      'Exam hint: least management for containers = Fargate; the ALB is the default load balancer for ECS.',
+      'Exam hint: for the least management of containers, use Fargate. The ALB is the default load balancer for ECS.',
     nodes: [
       I('users', 0, 230, 'Res_Users', 'Users'),
       G('vpc', 'vpc', 240, 0, 770, 500, 'VPC'),
@@ -381,9 +381,9 @@ export const computeDiagrams: Diagram[] = [
     serviceId: 'ecs',
     title: 'S3 upload runs an ECS task through EventBridge',
     caption:
-      'A file uploaded to S3 sends an event to EventBridge. A rule matches it and runs a Fargate task in the ECS cluster. ' +
+      'When a file is uploaded to S3, S3 sends an event to EventBridge. An EventBridge rule matches the event and runs a Fargate task in the ECS cluster. ' +
       'The task role lets the container read the object and write the result to DynamoDB. Nothing runs between uploads. ' +
-      'Exam hint: serverless processing in containers (no 15-minute Lambda limit) = EventBridge -> ECS task on Fargate.',
+      'Exam hint: for serverless processing in containers (no 15-minute Lambda limit), use EventBridge to run an ECS task on Fargate.',
     nodes: [
       I('user', 0, 40, 'Res_Users', 'User', 'uploads file'),
       I('s3', 250, 40, BUCKET, 'S3 bucket'),
@@ -405,9 +405,9 @@ export const computeDiagrams: Diagram[] = [
     serviceId: 'ecs',
     title: 'ECS service scales on SQS queue depth',
     caption:
-      'Producers send messages to an SQS queue and ECS tasks poll it. A CloudWatch alarm on the queue depth triggers service auto scaling. ' +
-      'More messages means more tasks; an empty queue scales them back in. ' +
-      'Exam hint: SQS + ECS service auto scaling = decoupled workers that grow with the backlog.',
+      'Producers send messages to an SQS queue, and ECS tasks poll the queue. A CloudWatch alarm on the queue depth triggers service auto scaling. ' +
+      'More messages means more tasks. An empty queue scales the tasks back in. ' +
+      'Exam hint: SQS + ECS service auto scaling gives decoupled workers that grow with the backlog.',
     nodes: [
       I('prod', 0, 260, APP, 'Producer app', 'sends messages'),
       I('sqs', 230, 260, SQS, 'SQS queue'),
@@ -435,7 +435,7 @@ export const computeDiagrams: Diagram[] = [
     caption:
       'AWS runs the Kubernetes control plane in its own VPC. Your worker nodes are EC2 instances in managed node groups, in private subnets across two AZs. ' +
       'An ALB (made by the AWS Load Balancer Controller) sends traffic to the pods. ' +
-      'Exam hint: Kubernetes or "cloud-agnostic containers" = EKS. Use Fargate instead of nodes to manage nothing.',
+      'Exam hint: for Kubernetes or "cloud-agnostic containers", use EKS. If you want to manage no nodes at all, use Fargate instead of nodes.',
     nodes: [
       I('users', 0, 280, 'Res_Users', 'Users'),
       G('region', 'region', 250, 0, 1105, 600, 'Region'),
@@ -462,9 +462,9 @@ export const computeDiagrams: Diagram[] = [
     serviceId: 'eks',
     title: 'EKS pods use EBS or EFS through CSI drivers',
     caption:
-      'A pod asks for storage with a PersistentVolumeClaim. The StorageClass names a CSI driver add-on, which creates the volume. ' +
+      'A pod asks for storage with a PersistentVolumeClaim. The StorageClass names a CSI (Container Storage Interface) driver add-on, and the CSI driver creates the volume. ' +
       'EBS gives one pod on one node its own disk in one AZ. EFS gives many pods in many AZs one shared file system. ' +
-      'Exam hint: EFS is the only one of these that works with EKS on Fargate.',
+      'Exam hint: of EBS and EFS, only EFS works with EKS on Fargate.',
     nodes: [
       G('region', 'region', 0, 0, 780, 560, 'Region'),
       G('aza', 'az', 25, 40, 400, 330, 'AZ a'),
@@ -489,9 +489,9 @@ export const computeDiagrams: Diagram[] = [
     serviceId: 'ecr',
     title: 'Image pipeline: CI pushes to ECR, ECS and EKS pull',
     caption:
-      'CI builds the Docker image and pushes it to an ECR repository. ECR scans it for vulnerabilities on push and keeps old tags in check with lifecycle rules. ' +
-      'ECS and EKS pull the image using IAM roles. Cross-Region replication copies images to a second Region for DR or low-latency pulls. ' +
-      'Exam hint: private Docker registry on AWS = ECR (images stored in S3 behind the scenes).',
+      'CI builds the Docker image and pushes the image to an ECR repository. ECR scans the image for vulnerabilities on push. Lifecycle rules keep old tags in check. ' +
+      'ECS and EKS pull the image using IAM roles. Cross-Region replication copies images to a second Region, for DR or for low-latency pulls. ' +
+      'Exam hint: for a private Docker registry on AWS, use ECR (ECR stores images in S3 behind the scenes).',
     nodes: [
       I('dev', 0, 120, 'Res_User', 'Developer', 'git push'),
       I('ci', 250, 120, 'Arch_AWS-CodeBuild', 'CodeBuild / CI', 'docker build'),
@@ -520,9 +520,9 @@ export const computeDiagrams: Diagram[] = [
     serviceId: 'budgets',
     title: 'Budget alerts by email, budget actions stop the spend',
     caption:
-      'A monthly cost budget watches actual and forecasted spend. At 80% it sends an alert to an SNS topic that emails the team. ' +
-      'At 100% a budget action runs: it attaches a deny IAM policy, applies an SCP, or stops EC2 and RDS instances. Actions can run by themselves or wait for approval. ' +
-      'Exam hint: alert only = Budgets alert; stop spending automatically = budget action.',
+      'A monthly cost budget watches actual and forecasted spend. At 80%, the budget sends an alert to an SNS topic, and the topic emails the team. ' +
+      'At 100%, a budget action runs. The action attaches a deny IAM policy, applies an SCP, or stops EC2 and RDS instances. Budget actions can run by themselves or wait for approval. ' +
+      'Exam hint: for an alert only, use a Budgets alert. To stop spending automatically, use a budget action.',
     nodes: [
       I('budget', 0, 200, 'Arch_AWS-Budgets', 'AWS Budget', '$1,000 per month'),
       I('sns', 280, 40, SNS, 'SNS topic', 'alert at 80% actual'),
@@ -550,8 +550,8 @@ export const computeDiagrams: Diagram[] = [
     title: 'Cost Anomaly Detection alerts the team on unusual spend',
     caption:
       'A cost monitor watches spend by service, account, tag or cost category. Machine learning learns your normal pattern, so you set no thresholds. ' +
-      'When spend jumps, it sends an alert through SNS, or a daily or weekly email summary, with the root cause. ' +
-      'Exam hint: "detect unusual spend automatically" = Cost Anomaly Detection.',
+      'When spend jumps, Cost Anomaly Detection sends an alert through SNS, or a daily or weekly email summary. The alert shows the root cause. ' +
+      'Exam hint: for "detect unusual spend automatically", use Cost Anomaly Detection.',
     nodes: [
       I('acct', 0, 150, 'Res_AWS-Organizations_Account', 'AWS accounts', 'spend by service / tag'),
       I('mon', 290, 150, 'Arch_AWS-Cost-Explorer', 'Anomaly monitor', 'ML learns normal spend'),
@@ -576,8 +576,8 @@ export const computeDiagrams: Diagram[] = [
     title: 'Instance Scheduler: stop EC2 and RDS out of office hours',
     caption:
       'Schedules (for example 9am to 6pm, Monday to Friday) are stored in a DynamoDB table. A timer runs a Lambda function every few minutes. ' +
-      'The function reads the schedules and stops or starts every EC2 and RDS instance whose Schedule tag matches. ' +
-      'Exam hint: cut cost by stopping dev servers at night = Instance Scheduler on AWS (a CloudFormation solution, not a service).',
+      'The function reads the schedules. Then the function stops or starts every EC2 and RDS instance whose Schedule tag matches a schedule. ' +
+      'Exam hint: to cut cost by stopping dev servers at night, use Instance Scheduler on AWS. Instance Scheduler is a CloudFormation solution, not a service.',
     nodes: [
       I('ddb', 240, 0, DDB, 'DynamoDB table', 'office-hours: 9-18 Mon-Fri', { w: 190 }),
       I('timer', 0, 160, 'Res_Amazon-EventBridge_Scheduler', 'EventBridge timer', 'every 5 minutes'),
@@ -592,6 +592,172 @@ export const computeDiagrams: Diagram[] = [
       E('fn', 'ddb', '2. read schedule'),
       E('fn', 'ec2', '3. stop / start'),
       E('fn', 'rds', '3. stop / start'),
+    ],
+  },
+
+  // ---------------- Built on (behind the scenes) ----------------
+  {
+    id: 'built-lambda-microvms',
+    serviceId: 'lambda',
+    title: 'Under Lambda: microVMs on AWS hosts, your code and layers inside',
+    caption:
+      'Lambda runs your function on worker hosts that AWS owns and runs. Each execution environment is a Firecracker microVM. ' +
+      'The microVM holds the runtime, your code unzipped in /var/task, and your layers unzipped in /opt. A layer is just a .zip file (max 5 per function, same region), not a separate VM. ' +
+      'Lambda keeps its own copy of the package and layers. When Lambda makes a new environment (cold start), Lambda copies the package and layers into the new environment. ' +
+      'An environment handles one request at a time. Then Lambda reuses the same environment for the next request (warm start). An environment is never shared with another function. ' +
+      'More requests at the same time means more environments. There is no Auto Scaling group. Instead, each function can add 1,000 environments every 10 seconds, up to the account limit (1,000 per region by default). ' +
+      'Exam hint: a slow first call means a cold start. Fix a cold start with provisioned concurrency (or SnapStart).',
+    nodes: [
+      I('req', 0, 222, 'Res_Users', 'Requests', '2 arrive at the same time'),
+      I('fn', 260, 222, LAMBDA, 'Lambda service', 'routes each request', { w: 170 }),
+      G('host', 'plain', 650, 0, 700, 505, 'Worker host', 'AWS owns and runs it; you never see it'),
+      G('vmA', 'plain', 680, 50, 640, 200, 'MicroVM A = execution environment', 'warm: already set up, reused'),
+      I('codeA', 730, 120, 'Res_AWS-Lambda_Lambda-Function', 'Your function code', '/var/task (your .zip)', { w: 190 }),
+      I('layA', 1080, 120, 'Res_Generic-Application', 'Layers (max 5)', '/opt (each layer a .zip)', { w: 190 }),
+      G('vmB', 'plain', 680, 290, 640, 200, 'MicroVM B = new environment', 'cold start: A was busy'),
+      I('codeB', 730, 360, 'Res_AWS-Lambda_Lambda-Function', 'Same function code', '/var/task', { w: 190 }),
+      I('layB', 1080, 360, 'Res_Generic-Application', 'Same layers', '/opt', { w: 190 }),
+      I('store', 905, 600, 'Res_Disk', 'Lambda code storage', 'your .zip + layer .zips', { w: 190 }),
+      N('scale', 0, 600, 780, 'One environment = one request at a time. More requests at once = more microVMs, not an Auto Scaling group. Each function adds up to 1,000 every 10 s.'),
+    ],
+    edges: [
+      E('req', 'fn', '1. invoke'),
+      E('fn', 'vmA', '2. warm start', { tone: 'good' }),
+      E('fn', 'vmB', '3. busy: cold start', { to: 'l' }),
+      E('store', 'vmB', '4. copy in + unzip', { from: 't', to: 'b' }),
+    ],
+  },
+  {
+    id: 'built-asg-template-alarms',
+    serviceId: 'asg',
+    title: 'Under an Auto Scaling group: a launch template and an alarm loop',
+    caption:
+      'The group launches EC2 instances from a launch template (AMI, instance type, security group). The instances send CPU metrics to CloudWatch. ' +
+      'A target tracking policy made the CloudWatch alarms for you. When the high alarm fires, the policy raises desired capacity. Then the group launches one more instance from the same template. ' +
+      'When the low alarm fires, the opposite happens: the policy lowers desired capacity, and the group removes an instance. Exam hint: the group is free and has no servers of its own; you pay only for the instances.',
+    nodes: [
+      I('tmpl', 0, 150, 'Res_Amazon-EC2_AMI', 'Launch template', 'AMI, type, security group', { w: 170 }),
+      G('asg', 'asg', 300, 0, 400, 380, 'Auto Scaling group', 'min 1, desired 2, max 4'),
+      I('e1', 330, 60, EC2, 'EC2', 'from the template'),
+      I('e2', 520, 60, EC2, 'EC2', 'from the template'),
+      I('e3', 520, 250, EC2, 'New EC2', 'added on scale-out', { tone: 'muted' }),
+      I('cw', 820, 60, 'Res_Metrics', 'CloudWatch metric', 'average CPU of the group'),
+      I('alarm', 1080, 60, ALARM, 'CloudWatch alarm', 'CPU above target'),
+      I('policy', 1080, 250, ASG, 'Scaling policy', 'target tracking: CPU 50%'),
+      N('tt', 300, 420, 400, 'Target tracking makes both alarms for you: high to add, low to remove.'),
+    ],
+    edges: [
+      E('tmpl', 'asg', '1. launch from'),
+      E('e2', 'cw', '2. CPU metric'),
+      E('cw', 'alarm', '3. breach'),
+      E('alarm', 'policy', '4. alarm fires', { from: 'b', to: 't' }),
+      E('policy', 'e3', '5. desired + 1', { from: 'l', to: 'r', tone: 'good' }),
+    ],
+  },
+  {
+    id: 'built-batch-ecs',
+    serviceId: 'batch',
+    title: 'Under Batch: a job queue feeding an ECS cluster it runs for you',
+    caption:
+      'You submit a job to a job queue. The Batch scheduler decides when and where each job runs. ' +
+      'A managed compute environment is an ECS cluster that Batch makes and scales for you, from 0 up to the max vCPUs you set. ' +
+      'Each job runs as a container on EC2 or Spot instances (with the ECS agent), or on Fargate. Batch can also use an EKS cluster instead of ECS. With EKS, jobs run as pods. ' +
+      'Exam hint: Batch is free; you pay for the EC2, Spot or Fargate capacity that Batch uses.',
+    nodes: [
+      I('you', 0, 200, 'Res_Users', 'You', 'SubmitJob'),
+      I('queue', 280, 200, 'Arch_AWS-Batch', 'Job queue + scheduler', 'jobs wait in priority order', { w: 170 }),
+      G('ce', 'plain', 640, 0, 560, 500, 'Managed compute environment', 'Batch sets size: 0 to max vCPUs'),
+      I('ecs', 680, 200, 'Arch_Amazon-Elastic-Container-Service', 'ECS cluster', 'made by Batch'),
+      I('ec2', 1000, 80, 'Res_Amazon-EC2_Spot-Instance', 'EC2 or Spot instances', 'run job containers', { w: 170 }),
+      I('fg', 1000, 320, 'Arch_AWS-Fargate', 'Or Fargate', 'no instances at all', { w: 170 }),
+      N('eks', 0, 540, 760, 'Other option: an EKS compute environment. Batch then runs jobs as pods on your EKS nodes.'),
+    ],
+    edges: [
+      E('you', 'queue', '1. submit job'),
+      E('queue', 'ecs', '2. place job'),
+      E('ecs', 'ec2', '3. run container', { tone: 'good' }),
+      E('ecs', 'fg', '3. or here', { dashed: true }),
+    ],
+  },
+  {
+    id: 'built-compute-optimizer-metrics',
+    serviceId: 'compute-optimizer',
+    title: 'Behind Compute Optimizer: CloudWatch history + machine learning',
+    caption:
+      'Your resources already send metrics to CloudWatch. Compute Optimizer reads the last 14 days of those metrics, or up to 93 days if you pay for enhanced infrastructure metrics. ' +
+      'Compute Optimizer adds the resource specs and runs machine learning. Then Compute Optimizer labels each resource as under-provisioned, over-provisioned or optimized, with a better size. ' +
+      'Compute Optimizer sees EC2 memory only if the CloudWatch agent sends the memory metric. Exam hint: for "right-size EC2, EBS or Lambda", use Compute Optimizer.',
+    nodes: [
+      I('res', 0, 150, 'Res_Amazon-EC2_Instances', 'Your resources', 'EC2, ASG, EBS, Lambda, more'),
+      I('cw', 300, 150, 'Arch_Amazon-CloudWatch', 'CloudWatch metrics', 'CPU, network, disk'),
+      I('co', 600, 150, 'Arch_AWS-Compute-Optimizer', 'Compute Optimizer', 'machine learning'),
+      I('rec', 900, 150, 'Res_Generic-Application', 'Recommendations', 'over / under / optimized', { w: 170 }),
+      I('agent', 300, 380, 'Res_Amazon-EC2_Instance-with-CloudWatch', 'CloudWatch agent', 'adds EC2 memory metric'),
+      N('days', 600, 390, 470, 'Default look-back: 14 days. Enhanced infrastructure metrics (paid): up to 93 days.'),
+    ],
+    edges: [
+      E('res', 'cw', '1. metrics'),
+      E('cw', 'co', '2. 14 to 93 days'),
+      E('co', 'rec', '3. better size', { tone: 'good' }),
+      E('agent', 'cw', 'optional', { dashed: true, from: 't', to: 'b' }),
+    ],
+  },
+  {
+    id: 'built-ecs-fargate-vs-ec2',
+    serviceId: 'ecs',
+    title: 'Under ECS: Fargate isolation boundaries vs your own EC2 hosts',
+    caption:
+      'ECS is the scheduler. On Fargate, AWS runs the hosts. Each Fargate task has its own isolation boundary. A Fargate task shares no kernel, CPU, memory or network interface with another task. AWS says Firecracker microVMs power Fargate. ' +
+      'On the EC2 launch type, tasks run on your own instances. The ECS agent on each instance registers the instance with the cluster and starts tasks. Tasks on one instance share the instance\'s kernel, and you patch the instance. ' +
+      'Exam hint: for no servers to manage and strong per-task isolation, use Fargate.',
+    nodes: [
+      I('ecs', 0, 270, 'Arch_Amazon-Elastic-Container-Service', 'ECS', 'scheduler (AWS-run)'),
+      G('fhost', 'plain', 250, 0, 760, 270, 'Fargate', 'AWS runs the hosts'),
+      G('mvA', 'plain', 280, 50, 330, 195, 'Own isolation boundary', 'microVM'),
+      I('tA', 370, 120, TASK, 'Task A', 'own kernel, memory, ENI'),
+      G('mvB', 'plain', 650, 50, 330, 195, 'Own isolation boundary', 'microVM'),
+      I('tB', 740, 120, TASK, 'Task B', 'own kernel, memory, ENI'),
+      G('inst', 'plain', 250, 330, 760, 260, 'Your EC2 instance (EC2 launch type)', 'tasks share its kernel; you patch it'),
+      I('agent', 290, 420, 'Res_Generic-Application', 'ECS agent', 'registers the instance'),
+      I('t1', 560, 420, TASK, 'Task C'),
+      I('t2', 810, 420, TASK, 'Task D'),
+    ],
+    edges: [
+      E('ecs', 'mvA', '1a. Fargate task', { from: 't', to: 'l' }),
+      E('ecs', 'agent', '1b. EC2 task', { from: 'b', to: 'l' }),
+      E('agent', 't1', '2. starts'),
+    ],
+  },
+  {
+    id: 'built-eks-control-plane',
+    serviceId: 'eks',
+    title: 'Under EKS: a private control plane per cluster, run by AWS',
+    caption:
+      'Each cluster gets its own control plane, not shared with other clusters or accounts. AWS runs the control plane in an AWS-owned account: at least 2 API servers and 3 etcd (cluster database) copies, spread over 3 AZs. ' +
+      'Your worker nodes (EC2) or Fargate pods sit in your VPC. EKS puts network interfaces in your subnets, so the control plane and the nodes can talk. ' +
+      'Exam hint: you pay a per-cluster fee for the control plane. AWS patches and scales the control plane.',
+    nodes: [
+      G('vpc', 'vpc', 0, 0, 300, 400, 'Your VPC'),
+      I('eni', 75, 100, 'Res_Amazon-VPC_Elastic-Network-Interface', 'EKS network cards', 'in your subnets'),
+      I('nodes', 75, 280, EC2, 'Worker nodes', 'EC2 or Fargate pods'),
+      G('cp', 'plain', 520, 0, 860, 400, 'EKS control plane (AWS account)', 'one per cluster, not shared'),
+      G('aza', 'az', 540, 50, 260, 330, 'AZ a'),
+      G('azb', 'az', 820, 50, 260, 330, 'AZ b'),
+      G('azc', 'az', 1100, 210, 260, 170, 'AZ c'),
+      I('api1', 595, 100, 'Arch_Amazon-Elastic-Kubernetes-Service', 'API server'),
+      I('api2', 875, 100, 'Arch_Amazon-Elastic-Kubernetes-Service', 'API server'),
+      I('etcd1', 595, 260, 'Res_Disk', 'etcd copy', 'cluster state'),
+      I('etcd2', 875, 260, 'Res_Disk', 'etcd copy', 'cluster state'),
+      I('etcd3', 1155, 260, 'Res_Disk', 'etcd copy', 'cluster state'),
+      N('n1', 520, 430, 860, 'The 3 etcd copies stay in sync. AWS patches and scales all of this; you never see these servers.'),
+    ],
+    edges: [
+      E('nodes', 'eni', '1. API calls', { from: 't', to: 'b', heads: 'both' }),
+      E('eni', 'api1', '2. API traffic', { heads: 'both' }),
+      E('api1', 'etcd1', '3. read / write', { from: 'b', to: 't' }),
+      E('api2', 'etcd2', undefined, { from: 'b', to: 't' }),
+      E('etcd1', 'etcd2', undefined, { heads: 'both' }),
+      E('etcd2', 'etcd3', undefined, { heads: 'both' }),
     ],
   },
 ];

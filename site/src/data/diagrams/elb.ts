@@ -10,8 +10,8 @@ export const elbDiagrams: Diagram[] = [
     serviceId: 'elb',
     title: 'One ALB, many apps (path and host routing)',
     caption:
-      'One Application Load Balancer serves several apps. Listener rules are checked by priority (lowest number first); the first match forwards to a target group. ' +
-      'Health checks run per target group. Targets see the ALB\'s IP; the user\'s real IP is in the X-Forwarded-For header.',
+      'One Application Load Balancer serves several apps. The ALB checks listener rules by priority, lowest number first. The first rule that matches forwards the request to the rule\'s target group. ' +
+      'Health checks run per target group. Targets see the ALB\'s IP, not the user\'s IP. The user\'s real IP is in the X-Forwarded-For header.',
     nodes: [
       I('users', 0, 190, 'Res_Users', 'Users'),
       I('alb', 220, 190, ALB, 'Application Load Balancer', 'listener rules', { h: 110 }),
@@ -36,8 +36,8 @@ export const elbDiagrams: Diagram[] = [
     serviceId: 'elb',
     title: 'Classic web app: ALB + Auto Scaling across 2 AZs',
     caption:
-      'Route 53 points www at the ALB with an Alias record. The ALB has a node in a public subnet of each AZ and sends traffic to healthy instances in private subnets. ' +
-      'The Auto Scaling group keeps at least 2 instances spread over both AZs. If AZ a goes down, traffic goes to AZ b and the ASG starts new instances there.',
+      'Route 53 points www at the ALB with an Alias record. The ALB has a node in a public subnet of each AZ. The ALB sends traffic to healthy instances in private subnets. ' +
+      'The Auto Scaling group keeps at least 2 instances, spread over both AZs. If AZ a goes down, traffic goes to AZ b, and the ASG starts new instances in AZ b.',
     nodes: [
       I('r53', 0, 20, 'Arch_Amazon-Route-53', 'Route 53', 'Alias: www -> ALB'),
       I('users', 0, 180, 'Res_Users', 'Users'),
@@ -70,8 +70,8 @@ export const elbDiagrams: Diagram[] = [
     serviceId: 'elb',
     title: 'Gateway Load Balancer: inspect all traffic',
     caption:
-      'Route tables send traffic to the Gateway Load Balancer first. It spreads packets over a fleet of third-party appliances (firewall, IDS/IPS) using GENEVE on port 6081. ' +
-      'Allowed traffic comes back and goes on to the app; bad traffic is dropped. The app never sees it happen (layer 3).',
+      'Route tables send traffic to the Gateway Load Balancer first. The GWLB spreads packets over a fleet of third-party appliances (firewall, IDS/IPS) using GENEVE on port 6081. ' +
+      'Allowed traffic comes back and goes on to the app. Bad traffic is dropped. The app never sees the inspection happen, because the GWLB works at layer 3.',
     nodes: [
       I('users', 0, 60, 'Res_Users', 'Users'),
       G('vpc', 'vpc', 322, 0, 948, 430, 'VPC'),
@@ -96,9 +96,9 @@ export const elbDiagrams: Diagram[] = [
     serviceId: 'elb',
     title: 'Blue/green with ALB weighted target groups',
     caption:
-      'One listener rule forwards to two target groups by weight: blue (v1) gets 90% of requests, green (v2) gets 10%. ' +
-      'To cut over, change the weights step by step (90/10 -> 50/50 -> 0/100). To roll back, set blue back to 100. ' +
-      'Users keep the same ALB DNS name, so there is no DNS caching delay (Route 53 weighted records have one). Works inside one Region only.',
+      'One listener rule forwards to two target groups by weight. Blue (v1) gets 90% of requests, and green (v2) gets 10%. ' +
+      'To cut over, change the weights step by step: 90/10, then 50/50, then 0/100. To roll back, set blue back to 100. ' +
+      'Users keep the same ALB DNS name, so there is no DNS caching delay. Route 53 weighted records do have a DNS caching delay. This setup works inside one Region only.',
     nodes: [
       I('users', 0, 145, 'Res_Users', 'Users'),
       G('region', 'region', 290, 0, 700, 460, 'Region', 'one Region only'),
@@ -124,8 +124,8 @@ export const elbDiagrams: Diagram[] = [
     title: 'Inside a load balancer: one node per AZ, IPs from your subnets',
     caption:
       'Each AZ you turn on gets a load balancer node. The nodes take IP addresses from your subnets. ' +
-      'The load balancer DNS name returns the node IPs (TTL 60 s). Each node sends to healthy targets by private IP; the dashed line is cross-zone, if turned on. ' +
-      'Exam hint: NLB = one static IP per AZ (Elastic IP optional). ALB needs a /27 or larger subnet with 8 free IPs to scale.',
+      'The load balancer DNS name returns the node IPs (TTL 60 s). Each node sends traffic to healthy targets by private IP. The dashed line shows cross-zone traffic, which happens only if cross-zone is turned on. ' +
+      'Exam hint: an NLB has one static IP per AZ (Elastic IP optional). An ALB needs a /27 or larger subnet with 8 free IPs to scale.',
     nodes: [
       I('users', 535, 0, 'Res_Users', 'Users'),
       N('dns', 740, 20, 250, 'DNS name returns node IPs, TTL 60 s'),

@@ -17,9 +17,9 @@ export const managementDiagrams: Diagram[] = [
     serviceId: 'cloudwatch',
     title: 'CloudWatch Unified Agent + alarm actions',
     caption:
-      'The CloudWatch Unified Agent runs on EC2 and on on-prem servers. It sends extra metrics like RAM and disk used, plus log files. ' +
-      'An alarm watches a metric and, in ALARM state, can notify SNS, scale an Auto Scaling group, or recover, reboot or stop the instance. ' +
-      'Exam hint: memory metrics need the agent; the server needs an IAM role (or keys on-prem).',
+      'The CloudWatch Unified Agent runs on EC2 and on on-prem servers. The agent sends extra metrics like RAM and disk used, plus log files. ' +
+      'An alarm watches a metric. When the alarm is in ALARM state, the alarm can notify SNS, scale an Auto Scaling group, or recover, reboot or stop the instance. ' +
+      'Exam hint: memory metrics need the agent. The server needs an IAM role (or access keys on-prem).',
     nodes: [
       G('aws', 'cloud', 0, 0, 220, 150, 'AWS'),
       I('ec2', 25, 42, 'Res_Amazon-EC2_Instance-with-CloudWatch', 'EC2 instance', 'Unified Agent + IAM role', { w: 170 }),
@@ -49,9 +49,9 @@ export const managementDiagrams: Diagram[] = [
     serviceId: 'cloudwatch',
     title: 'Alert on log errors: metric filter + alarm',
     caption:
-      'The app writes logs to a log group. A metric filter counts lines that match "ERROR" and adds to a custom metric. ' +
-      'An alarm on that metric sends an SNS alert when errors pass a limit. ' +
-      'Exam hint: "alert when a word appears in logs" = metric filter + alarm. It only counts new log lines.',
+      'The app writes logs to a log group. A metric filter counts lines that match "ERROR" and adds the count to a custom metric. ' +
+      'An alarm on that custom metric sends an SNS alert when errors pass a limit. ' +
+      'Exam hint: "alert when a word appears in logs" means a metric filter plus an alarm. The metric filter only counts new log lines.',
     nodes: [
       I('app', 0, 0, EC2, 'App on EC2', 'writes ERROR lines'),
       I('lg', 290, 0, LOGS, 'Log group', '/app/prod'),
@@ -74,9 +74,9 @@ export const managementDiagrams: Diagram[] = [
     serviceId: 'cloudwatch',
     title: 'Central logging: subscription filters to Firehose',
     caption:
-      'Each account has a subscription filter on its log groups. It streams matching log events in near real time to Data Firehose in a central logging account. ' +
+      'Each account has a subscription filter on its log groups. The subscription filter streams matching log events in near real time to Data Firehose in a central logging account. ' +
       'Firehose delivers to one S3 bucket for archive and to OpenSearch for search. ' +
-      'Cross-account needs a log destination with an access policy. An export task to S3 is batch (up to 12 hours), not real time.',
+      'Cross-account streaming needs a log destination with an access policy. An export task to S3 is batch (up to 12 hours), not real time.',
     nodes: [
       G('a1', 'plain', 0, 0, 240, 150, 'Account A'),
       I('lg1', 45, 42, LOGS, 'Log group', 'subscription filter'),
@@ -105,9 +105,9 @@ export const managementDiagrams: Diagram[] = [
     serviceId: 'cloudtrail',
     title: 'Alert on a risky API call: CloudTrail + EventBridge',
     caption:
-      'Someone deletes a bucket or logs in as root. CloudTrail records the API call and sends it as an event to EventBridge. ' +
-      'An EventBridge rule matches that call and triggers SNS to alert people, or Lambda to react. ' +
-      'Exam hint: "alert when a specific API is called" = CloudTrail + EventBridge rule.',
+      'Someone deletes a bucket or logs in as root. CloudTrail records the API call and sends the call as an event to EventBridge. ' +
+      'An EventBridge rule matches that call. The rule then triggers SNS to alert people, or Lambda to react. ' +
+      'Exam hint: "alert when a specific API is called" means CloudTrail plus an EventBridge rule.',
     nodes: [
       I('user', 0, 120, 'Res_User', 'Root user / admin', 'calls DeleteBucket', { w: 170 }),
       I('ct', 290, 120, 'Arch_AWS-CloudTrail', 'CloudTrail', 'records the API call'),
@@ -128,9 +128,10 @@ export const managementDiagrams: Diagram[] = [
     serviceId: 'cloudtrail',
     title: 'Long-term audit: trail to S3, query with Athena',
     caption:
-      'Event history in the console keeps only 90 days. A trail for all regions writes log files to S3, with log file integrity validation to prove nobody changed them. ' +
-      'It can also stream to CloudWatch Logs for search and alarms. ' +
-      'Exam hint: audit older than 90 days = trail to S3 + Athena.',
+      'Event history in the console keeps only 90 days. A trail for all regions writes log files to S3. ' +
+      'Log file integrity validation proves nobody changed the log files. ' +
+      'The trail can also stream to CloudWatch Logs for search and alarms. ' +
+      'Exam hint: audit older than 90 days means a trail to S3, queried with Athena.',
     nodes: [
       I('api', 0, 170, 'Res_Users', 'API activity', 'every region, every user', { w: 170 }),
       I('hist', 270, 0, 'Arch_AWS-CloudTrail', 'Event history', 'console, 90 days only', { w: 170 }),
@@ -155,9 +156,9 @@ export const managementDiagrams: Diagram[] = [
     serviceId: 'config',
     title: 'Config rule finds a bad change, SSM fixes it',
     caption:
-      'Someone opens SSH to the world. AWS Config records the new configuration item and checks it against a rule. ' +
-      'The resource becomes NON_COMPLIANT: an SSM Automation document fixes it, and EventBridge sends an SNS alert. ' +
-      'An aggregator shows compliance for many accounts and regions in one place. Exam hint: Config detects and fixes; it does not block the change.',
+      'Someone opens SSH to the world. AWS Config records the new configuration item and checks the configuration item against a rule. ' +
+      'The resource becomes NON_COMPLIANT. Then an SSM Automation document fixes the resource, and EventBridge sends an SNS alert. ' +
+      'An aggregator shows compliance for many accounts and regions in one place. Exam hint: Config detects and fixes, but Config does not block the change.',
     nodes: [
       I('sg', 0, 150, 'Res_Firewall', 'Security group change', 'port 22 open to 0.0.0.0/0', { w: 190 }),
       I('config', 290, 150, 'Arch_AWS-Config', 'AWS Config', 'records config item', { w: 170 }),
@@ -184,8 +185,8 @@ export const managementDiagrams: Diagram[] = [
     serviceId: 'cloudformation',
     title: 'Safe updates: template, change set, then stack',
     caption:
-      'The template lives in S3 or Git. Before an update you create a change set to preview what will be added, changed or replaced. ' +
-      'Executing it updates the stack, which creates resources in the right order using a service role. ' +
+      'The template lives in S3 or Git. Before an update, you create a change set to preview what will be added, changed or replaced. ' +
+      'When you execute the change set, CloudFormation updates the stack. The stack creates resources in the right order using a service role. ' +
       'Drift detection finds manual changes. Deleting the stack deletes all its resources.',
     nodes: [
       I('dev', 0, 150, 'Res_User', 'DevOps engineer', 'edits code, not console'),
@@ -213,8 +214,8 @@ export const managementDiagrams: Diagram[] = [
     title: 'StackSets: one template to many accounts and regions',
     caption:
       'An admin account creates a StackSet from one template. CloudFormation deploys a stack instance into each target account and region in the Organization. ' +
-      'With automatic deployment on, an account that joins the target OU gets the stack by itself. ' +
-      'Exam hint: same resources in many accounts or regions = StackSets.',
+      'When automatic deployment is on, an account that joins the target OU gets the stack by itself. ' +
+      'Exam hint: same resources in many accounts or regions means StackSets.',
     nodes: [
       I('admin', 0, 200, 'Res_AWS-Organizations_Management-Account', 'Admin account', 'management or delegated admin', { w: 200 }),
       I('ss', 300, 200, 'Arch_AWS-CloudFormation', 'StackSet', 'one template'),
@@ -243,8 +244,8 @@ export const managementDiagrams: Diagram[] = [
     serviceId: 'systems-manager',
     title: 'Session Manager: shell on a private EC2, no SSH',
     caption:
-      'The admin starts a session from the console or CLI. The SSM Agent on the instance talks out over HTTPS, so no port 22, no bastion and no SSH keys. ' +
-      'IAM decides who can open a session. A private subnet needs VPC endpoints (ssm, ssmmessages, ec2messages) or a NAT gateway. ' +
+      'The admin starts a session from the console or CLI. The SSM Agent on the instance talks out over HTTPS, so you need no port 22, no bastion and no SSH keys. ' +
+      'IAM decides who can open a session. If the instance is in a private subnet, the instance needs VPC endpoints (ssm, ssmmessages, ec2messages) or a NAT gateway. ' +
       'Session logs can go to S3 or CloudWatch Logs.',
     nodes: [
       I('admin', 0, 130, 'Res_User', 'Admin', 'console or AWS CLI'),
@@ -271,8 +272,8 @@ export const managementDiagrams: Diagram[] = [
     title: 'Patch a fleet on a schedule with Patch Manager',
     caption:
       'A maintenance window sets when patching may run. Patch Manager uses a patch baseline to decide which patches are approved. ' +
-      'Run Command runs AWS-RunPatchBaseline on EC2 and on-prem servers picked by tag. ' +
-      'Each server reports back, giving a patch compliance report. Every server needs the SSM Agent and an IAM role.',
+      'Run Command runs AWS-RunPatchBaseline on EC2 and on-prem servers, picked by tag. ' +
+      'Each server reports back, and the reports build a patch compliance report. Every server needs the SSM Agent and an IAM role.',
     nodes: [
       I('mw', 0, 170, 'Res_AWS-Systems-Manager_Maintenance-Windows', 'Maintenance Window', 'Sun 02:00, 3 hours', { w: 180 }),
       I('pm', 310, 170, 'Res_AWS-Systems-Manager_Patch-Manager', 'Patch Manager', 'patch baseline', { w: 170 }),
@@ -291,6 +292,137 @@ export const managementDiagrams: Diagram[] = [
       E('rc', 'dc'),
       E('aws', 'rep', '4. compliance', { dashed: true, from: 'r', to: 'r' }),
       E('dc', 'rep', '4. compliance', { dashed: true }),
+    ],
+  },
+
+  // ---------------- Built on (behind the scenes) ----------------
+  {
+    id: 'built-cloudtrail-two-stores',
+    serviceId: 'cloudtrail',
+    title: 'Behind CloudTrail: one event per API call, kept in two places',
+    caption:
+      'Every API call (console, CLI, SDK, or one AWS service calling another) becomes one event. The event records who, when, which service and action, region, source IP, and the result. ' +
+      'Event history keeps 90 days of management events in each region. Event history is on from day one, free, and cannot be edited. Your trails do not change Event history. You search Event history one region at a time. ' +
+      'A trail is optional. A trail writes log files to your S3 bucket (about every 5 minutes), can add data events, and also passes events to the EventBridge default bus. ' +
+      'The bus does not keep the events, so a rule must catch them. Global services such as IAM log their events in us-east-1. ' +
+      'Exam hint: if you need events older than 90 days, data events, or alerts on an API call, you need a trail.',
+    nodes: [
+      I('call', 0, 200, 'Res_Users', 'Any API call', 'console, CLI, SDK, services', { w: 190 }),
+      I('ct', 300, 200, 'Arch_AWS-CloudTrail', 'CloudTrail', 'one event per call', { w: 170 }),
+      I('hist', 620, 0, 'Res_Documents', 'Event history', 'always on, free, 90 days', { w: 200, tone: 'good' }),
+      I('trail', 620, 200, 'Arch_AWS-CloudTrail', 'Trail (optional)', 'you make it, stop or delete it', { w: 200 }),
+      I('s3', 960, 200, BUCKET, 'Your S3 bucket', 'kept as long as you like', { w: 190, tone: 'good' }),
+      I('bus', 620, 410, 'Res_Amazon-EventBridge_Default-Event-Bus', 'EventBridge default bus', 'routes only, keeps nothing', { w: 200 }),
+      I('rule', 1010, 410, EB_RULE, 'Rule', 'match -> target', { w: 170 }),
+      N('n', 0, 410, 500, 'Stored: event history (AWS side) and your S3 bucket. The bus stores nothing.'),
+    ],
+    edges: [
+      E('call', 'ct', '1. API call'),
+      E('ct', 'hist', '2. always', { from: 'r', to: 'l' }),
+      E('ct', 'trail', '2. if a trail exists'),
+      E('trail', 's3', '3a. log files'),
+      E('trail', 'bus', '3b. copy', { from: 'b', to: 't' }),
+      E('bus', 'rule', '4. if a rule matches', { dashed: true }),
+    ],
+  },
+  {
+    id: 'built-config-recorder',
+    serviceId: 'config',
+    title: 'Behind AWS Config: recorder, configuration items, rules',
+    caption:
+      'Config calls the Describe and List APIs of your resources. Config saves each state as a configuration item: settings, links to other resources, and tags. ' +
+      'Recording is continuous (every change) or daily. Configuration items go to your S3 bucket and to a change stream on SNS. In S3, Config writes a history file every 6 hours, plus snapshots on request. ' +
+      'Rules check configuration items on each change or on a schedule. A rule can be AWS managed, your own Lambda, or a Guard policy. ' +
+      'A resource that fails a rule is NON_COMPLIANT, and an SSM Automation runbook can fix that resource. ' +
+      'Exam hint: Config records and judges. Config does not block the change.',
+    nodes: [
+      I('res', 0, 200, 'Res_Firewall', 'Your resource', 'e.g. a security group'),
+      I('rec', 270, 200, 'Arch_AWS-Config', 'Config recorder', 'Describe / List calls', { w: 170 }),
+      I('ci', 560, 200, 'Res_Documents', 'Configuration item', 'settings, links, tags', { w: 180, tone: 'good' }),
+      I('s3', 880, 0, BUCKET, 'Your S3 bucket', 'history every 6 h + snapshots', { w: 210 }),
+      I('sns', 880, 200, TOPIC, 'SNS topic', 'change stream', { w: 210 }),
+      I('rule', 880, 400, 'Res_Document', 'Config rule', 'managed, Lambda or Guard', { w: 210 }),
+      I('fix', 1190, 400, 'Res_AWS-Systems-Manager_Automation', 'SSM Automation', 'optional fix', { w: 170 }),
+      N('n', 0, 400, 500, 'Recording: continuous (every change) or daily. Config does not block changes.'),
+    ],
+    edges: [
+      E('res', 'rec', '1. change'),
+      E('rec', 'ci', '2. record'),
+      E('ci', 's3', '3. deliver', { from: 'r', to: 'l' }),
+      E('ci', 'sns', '3. stream'),
+      E('ci', 'rule', '4. evaluate', { from: 'r', to: 'l' }),
+      E('rule', 'fix', '5. fix', { dashed: true }),
+    ],
+  },
+  {
+    id: 'built-ssm-agent',
+    serviceId: 'systems-manager',
+    title: 'Behind Systems Manager: the SSM Agent calls out and picks up jobs',
+    caption:
+      'Systems Manager never logs in to your server. Instead, the SSM Agent on each server makes outbound HTTPS calls (port 443) to Systems Manager. ' +
+      'The agent picks up waiting jobs, runs the jobs, and reports back. ' +
+      'The server needs an IAM role (instance profile) with AmazonSSMManagedInstanceCore. The server also needs a path to Systems Manager: internet, NAT, or VPC endpoints. ' +
+      'On-premises servers run the same agent after a hybrid activation (an activation code that registers the server). ' +
+      'Exam hint: if the question says no SSH, no bastion and port 22 closed, pick Session Manager or Run Command.',
+    nodes: [
+      I('you', 0, 170, 'Res_User', 'You', 'Run Command, Session', { w: 170 }),
+      I('ssm', 300, 170, 'Arch_AWS-Systems-Manager', 'Systems Manager', 'holds the job', { w: 170 }),
+      G('vpc', 'private', 680, 100, 340, 240, 'Private subnet'),
+      I('ec2', 750, 170, EC2, 'EC2 + SSM Agent', 'role: SSMManagedInstanceCore', { w: 200, tone: 'good' }),
+      G('dc', 'onprem', 215, 380, 340, 200, 'On-premises'),
+      I('srv', 285, 430, 'Res_Server', 'Server + SSM Agent', 'hybrid activation', { w: 200 }),
+      N('n', 0, 0, 470, 'The agent only calls out. No inbound port is needed.'),
+    ],
+    edges: [
+      E('you', 'ssm', '1. send job'),
+      E('ec2', 'ssm', '2. agent pulls job', { heads: 'both' }),
+      E('srv', 'ssm', 'same way', { dashed: true, heads: 'both', from: 't', to: 'b' }),
+    ],
+  },
+  {
+    id: 'built-ssm-parameter-kms',
+    serviceId: 'systems-manager',
+    title: 'Behind Parameter Store SecureString: KMS does the encryption',
+    caption:
+      'A SecureString value is encrypted with a KMS key: the AWS managed key aws/ssm by default, or your own key. ' +
+      'When your app asks for the value with decryption on, Parameter Store calls KMS to decrypt the value and returns plain text. ' +
+      'KMS encrypts Standard parameters (up to 4 KB) directly. Advanced parameters use envelope encryption instead (a data key encrypts the value, and the KMS key encrypts the data key). ' +
+      'Exam hint: with your own KMS key, the caller also needs kms:Decrypt on that key.',
+    nodes: [
+      I('app', 0, 120, 'Arch_AWS-Lambda', 'Your app', 'Lambda or EC2'),
+      I('ps', 300, 120, 'Res_AWS-Systems-Manager_Parameter-Store', 'Parameter Store', '/my-app/prod/db-password', { w: 210 }),
+      I('kms', 660, 120, 'Arch_AWS-Key-Management-Service', 'KMS key', 'default: aws/ssm', { w: 170, tone: 'good' }),
+      N('n', 0, 300, 830, 'The value is stored encrypted. Plain text exists only in the reply to your app.'),
+    ],
+    edges: [
+      E('app', 'ps', '1. get, decrypt', { heads: 'both' }),
+      E('ps', 'kms', '2. Decrypt', { heads: 'both' }),
+    ],
+  },
+  {
+    id: 'built-service-catalog-stack',
+    serviceId: 'service-catalog',
+    title: 'Behind Service Catalog: each launch is a CloudFormation stack',
+    caption:
+      'An admin turns a CloudFormation template into a product and puts the product in a portfolio. The portfolio says who may launch the product. ' +
+      'When a user launches the product, Service Catalog creates a CloudFormation stack. The stack usually runs with a launch role, not the user\'s own rights. ' +
+      'The stack makes the real resources. Terraform configurations can also be products. ' +
+      'Exam hint: if users must launch only approved setups, without rights on EC2 or RDS, pick Service Catalog with a launch constraint.',
+    nodes: [
+      I('admin', 0, 0, 'Res_User', 'Admin'),
+      I('prod', 280, 0, 'Res_AWS-CloudFormation_Template', 'Product', 'CloudFormation template', { w: 180 }),
+      I('pf', 580, 0, 'Arch_AWS-Service-Catalog', 'Portfolio', 'who may launch what', { w: 170 }),
+      I('stack', 880, 0, STACK, 'CloudFormation stack', 'made with the launch role', { w: 200, tone: 'good' }),
+      I('res', 1180, 0, EC2, 'Resources', 'EC2, RDS, ...'),
+      I('user', 580, 230, 'Res_Users', 'End user', 'no rights on EC2 or RDS', { w: 170 }),
+      N('n', 0, 250, 460, 'The stack is the "provisioned product" the user sees.'),
+    ],
+    edges: [
+      E('admin', 'prod', '1. upload'),
+      E('prod', 'pf', '2. add'),
+      E('user', 'pf', '3. launch', { from: 't', to: 'b' }),
+      E('pf', 'stack', '4. create'),
+      E('stack', 'res', '5. build'),
     ],
   },
 ];

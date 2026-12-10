@@ -14,9 +14,9 @@ export const mlDiagrams: Diagram[] = [
     title: 'SageMaker AI: label, train, deploy, then predict',
     caption:
       'Training data sits in S3. Ground Truth adds labels, a training job builds the model, and the model file is saved back to S3. ' +
-      'Deploy it to an endpoint for real-time answers: the app calls API Gateway, and Lambda calls the endpoint. ' +
-      'For a whole dataset at once, run batch transform instead; it needs no always-on endpoint. ' +
-      'Exam hint: build and train your own model -> SageMaker AI.',
+      'For real-time answers, deploy the model to an endpoint. The app calls API Gateway, and Lambda calls the endpoint. ' +
+      'For a whole dataset at once, run batch transform instead, because batch transform needs no always-on endpoint. ' +
+      'Exam hint: "build and train your own model" means SageMaker AI.',
     nodes: [
       I('data', 0, 0, BUCKET_OBJ, 'Training data', 'S3 bucket'),
       I('gt', 270, 0, 'Arch_Amazon-SageMaker-Ground-Truth', 'Ground Truth', 'people add labels'),
@@ -49,7 +49,7 @@ export const mlDiagrams: Diagram[] = [
     caption:
       'A user uploads a photo to S3. The upload event starts a Lambda function, which asks Rekognition for labels, unsafe content and faces. ' +
       'Results go to DynamoDB. When the confidence is low, Amazon Augmented AI (A2I) sends the image to human reviewers. ' +
-      'Exam hint: content moderation with a confidence threshold, plus human review -> Rekognition + A2I.',
+      'Exam hint: "content moderation with a confidence threshold, plus human review" means Rekognition + A2I.',
     nodes: [
       I('user', 0, 100, 'Res_User', 'User', 'uploads photo.jpg'),
       I('s3', 250, 100, BUCKET, 'Uploads bucket', 'S3'),
@@ -76,7 +76,7 @@ export const mlDiagrams: Diagram[] = [
     caption:
       'Call recordings land in S3. Transcribe turns speech into text and can redact personal data (PII) like names and card numbers. ' +
       'Comprehend reads the text for sentiment and key phrases, and results go back to S3. ' +
-      'Athena queries them with SQL and QuickSight shows a dashboard. Translate is optional, for calls in other languages.',
+      'Athena queries the results with SQL, and QuickSight shows a dashboard. Translate is optional, for calls in other languages.',
     nodes: [
       I('calls', 0, 180, 'Res_Users', 'Customer calls', 'recorded audio'),
       I('rec', 270, 180, BUCKET, 'Recordings', 'S3 bucket'),
@@ -107,7 +107,7 @@ export const mlDiagrams: Diagram[] = [
       'A customer calls the Amazon Connect phone number, and the contact flow passes the call to a Lex bot. ' +
       'Lex turns speech into text and finds the intent, e.g. "book an appointment". Lambda does the work, reading or updating the CRM data in DynamoDB. ' +
       'Polly speaks the replies. If the bot cannot help, Connect hands the call to a human agent. ' +
-      'Exam hint: Connect = contact center, Lex = chatbot.',
+      'Exam hint: Connect is the contact center, and Lex is the chatbot.',
     nodes: [
       I('caller', 0, 180, 'Res_User', 'Customer', 'phones the support line'),
       I('polly', 250, 0, 'Arch_Amazon-Polly', 'Polly', 'text to speech'),
@@ -134,7 +134,7 @@ export const mlDiagrams: Diagram[] = [
     caption:
       'Connectors pull documents from S3, SharePoint and databases into one Kendra index. ' +
       'Staff ask a question in plain words in an internal app, e.g. "where is the IT desk?". Kendra returns the answer ("1st floor") with a link to the source. ' +
-      'Feedback (thumbs up or down) teaches the index which results to rank higher. Exam hint: document search -> Kendra.',
+      'Feedback (thumbs up or down) teaches the index which results to rank higher. Exam hint: "document search" means Kendra.',
     nodes: [
       I('s3', 0, 0, BUCKET_OBJ, 'S3 bucket', 'PDF, Word, HTML'),
       I('sp', 0, 160, 'Res_Documents', 'SharePoint', 'team sites'),
@@ -158,8 +158,8 @@ export const mlDiagrams: Diagram[] = [
     title: 'Read forms and invoices: S3 upload, Lambda, Textract',
     caption:
       'Staff upload a scanned form or invoice to S3. The upload event starts Lambda, which calls Textract. ' +
-      'Textract returns the text, the tables and the form fields as key-value pairs (e.g. "Date of birth: 1990-01-01"). Lambda saves them in DynamoDB. ' +
-      'Optional: Comprehend finds names, places and dates in the text. Exam hint: extract data from scanned documents -> Textract.',
+      'Textract returns the text, the tables and the form fields as key-value pairs (e.g. "Date of birth: 1990-01-01"). Lambda saves the results in DynamoDB. ' +
+      'Optional: Comprehend finds names, places and dates in the text. Exam hint: "extract data from scanned documents" means Textract.',
     nodes: [
       I('staff', 0, 100, 'Res_User', 'Staff', 'scans a form'),
       I('s3', 250, 100, BUCKET, 'Documents bucket', 'invoice.pdf', { w: 160 }),
@@ -182,7 +182,7 @@ export const mlDiagrams: Diagram[] = [
     serviceId: 'bedrock',
     title: 'Bedrock RAG: answer questions from your own documents',
     caption:
-      'A Bedrock Knowledge Base reads documents from S3, cuts them into chunks, turns them into embeddings and stores them in a vector store such as OpenSearch Serverless. ' +
+      'A Bedrock Knowledge Base reads documents from S3, cuts the documents into chunks, turns the chunks into embeddings (lists of numbers that capture meaning) and stores the embeddings in a vector store such as OpenSearch Serverless. ' +
       'A user question comes through API Gateway to Lambda. Lambda fetches the most relevant chunks, then sends the question plus chunks to a foundation model, which writes the answer. ' +
       'Guardrails block unwanted topics and personal data. No model training needed.',
     nodes: [
