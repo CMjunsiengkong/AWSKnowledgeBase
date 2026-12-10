@@ -12,34 +12,34 @@ export const managementServices: Service[] = [
     notes: 'CloudWatch',
     touches: [
       { scope: 'onprem', why: 'The CloudWatch agent also runs on your own servers. Network Synthetic Monitor checks links to your data center' },
-      { scope: 'vpc', why: 'VPC Flow Logs land in CloudWatch Logs' },
-      { scope: 'subnet-private', why: 'The agent on each EC2 instance sends RAM, disk and logs (needs an IAM role)' },
+      { scope: 'vpc', why: 'VPC Flow Logs can be sent to CloudWatch Logs' },
+      { scope: 'subnet-private', why: 'The CloudWatch agent on each EC2 instance sends RAM and disk metrics and log files. The instance needs an IAM role for this' },
     ],
-    oneLine: 'Watches how things perform. Collects metrics and logs, draws dashboards, and fires alarms.',
+    oneLine: 'Watches how your resources and apps perform. CloudWatch collects metrics and logs, draws dashboards, and fires alarms.',
     where:
-      'A regional service: metrics, logs and alarms live in one region. ' +
-      'Dashboards can show metrics from many regions and accounts. ' +
-      'No logs leave an EC2 instance until you install the agent.',
+      'CloudWatch is a regional service, so metrics, logs and alarms live in one region. ' +
+      'A dashboard can show metrics from many regions and accounts. ' +
+      'An EC2 instance sends no logs to CloudWatch until you install the CloudWatch agent on the instance.',
     variants: [
       {
         title: 'Metrics',
         rows: [
-          { name: 'AWS metric', pick: 'Built-in numbers every service sends, e.g. EC2 CPUUtilization', note: 'Grouped in a namespace per service. Up to 30 dimensions (e.g. instance ID) per metric' },
-          { name: 'Basic vs detailed monitoring (EC2)', pick: 'Need data every 1 minute instead of every 5', note: 'Detailed = 1 minute, extra cost. Basic = 5 minutes' },
-          { name: 'Custom metric', pick: 'AWS does not send it, e.g. EC2 RAM usage', note: 'Push it with the SDK/CLI or the Unified Agent' },
+          { name: 'AWS metric', pick: 'Built-in numbers every service sends, e.g. EC2 CPUUtilization', note: 'Grouped in a namespace (a folder) per service. Up to 30 dimensions (e.g. instance ID) per metric' },
+          { name: 'Basic vs detailed monitoring (EC2)', pick: 'Need data every 1 minute instead of every 5 minutes', note: 'Detailed: every 1 minute, extra cost. Basic: every 5 minutes' },
+          { name: 'Custom metric', pick: 'A number AWS does not send, e.g. EC2 RAM usage', note: 'You push the custom metric with the SDK/CLI or the Unified Agent' },
           { name: 'Dashboard', pick: 'See many metrics on one screen' },
-          { name: 'Metric stream', pick: 'Near real-time copy of metrics out of CloudWatch', note: 'To Amazon Data Firehose (was Kinesis Data Firehose) -> S3, Redshift, OpenSearch. Or to Datadog, Splunk, New Relic...' },
+          { name: 'Metric stream', pick: 'Near real-time copy of metrics out of CloudWatch', note: 'Goes to Amazon Data Firehose (was Kinesis Data Firehose), then on to S3, Redshift or OpenSearch. Or goes to Datadog, Splunk, New Relic...' },
         ],
       },
       {
         title: 'Logs',
         rows: [
-          { name: 'Log group / log stream', pick: 'Group = one app. Stream = one instance, file or container', note: 'Retention per group: 1 day to 10 years, or never expire. Encrypted by default, KMS key optional' },
-          { name: 'Metric filter', pick: 'Count a word in logs (e.g. "ERROR") and alarm on it', note: 'Only new log lines, not history' },
+          { name: 'Log group / log stream', pick: 'A log group holds one app. A log stream holds one instance, file or container', note: 'Retention is set per log group: 1 day to 10 years, or never expire. Logs are encrypted by default; your own KMS key is optional' },
+          { name: 'Metric filter', pick: 'Count a word in logs (e.g. "ERROR") and alarm on it', note: 'Counts only new log lines, not past log lines' },
           { name: 'Logs Insights', pick: 'Search and chart past logs with a query language', note: 'Historical only, not real time. Can query many log groups, even across accounts' },
           { name: 'Live Tail', pick: 'Watch log lines arrive in real time while debugging', note: 'Charged after a free allowance' },
           { name: 'Export task', pick: 'Batch copy of logs to S3', note: 'Can take up to 12 hours. Not real time' },
-          { name: 'Subscription filter', pick: 'Real-time stream of logs', note: 'To Kinesis Data Streams, Data Firehose or Lambda (then OpenSearch, S3). Also for cross-account / cross-region log aggregation' },
+          { name: 'Subscription filter', pick: 'Real-time stream of logs', note: 'Sends to Kinesis Data Streams, Data Firehose or Lambda, which pass the logs on to OpenSearch or S3. Also used for cross-account / cross-region log aggregation' },
         ],
       },
       {
@@ -52,18 +52,18 @@ export const managementServices: Service[] = [
       {
         title: 'Alarms',
         rows: [
-          { name: 'Metric alarm', pick: 'Act when one metric crosses a threshold', note: 'States: OK, INSUFFICIENT_DATA, ALARM. Static threshold or anomaly detection. "M out of N" data points' },
+          { name: 'Metric alarm', pick: 'Act when one metric crosses a threshold', note: 'States: OK, INSUFFICIENT_DATA, ALARM. Static threshold or anomaly detection. Can fire on "M out of N" data points' },
           { name: 'Composite alarm', pick: 'Cut alarm noise: alert only when several alarms agree', note: 'Watches other alarms with AND / OR, e.g. CPU high AND IOPS high' },
-          { name: 'Alarm action: EC2', pick: 'Stop, terminate, reboot or recover an instance', note: 'Instance status check fails (inside the OS) -> reboot. System status check fails (AWS hardware) -> recover' },
+          { name: 'Alarm action: EC2', pick: 'Stop, terminate, reboot or recover an instance', note: 'If the instance status check fails (problem inside the OS), reboot. If the system status check fails (AWS hardware), recover' },
           { name: 'Alarm action: Auto Scaling', pick: 'Scale out or in' },
           { name: 'Alarm action: SNS', pick: 'Notify people, or fan out to Lambda' },
-          { name: 'EC2 recovery', pick: 'Alarm on the system status check moves the instance to new hardware', note: 'Keeps private, public and Elastic IP, metadata and placement group' },
+          { name: 'EC2 recovery', pick: 'Alarm on the system status check moves the instance to new hardware', note: 'The instance keeps its private IP, public IP, Elastic IP, metadata and placement group' },
         ],
       },
       {
         title: 'Insights and other monitors',
         rows: [
-          { name: 'Container Insights', pick: 'Metrics and logs from containers', note: 'ECS, EKS, Kubernetes on EC2, Fargate. On Kubernetes uses a containerized agent' },
+          { name: 'Container Insights', pick: 'Metrics and logs from containers', note: 'ECS, EKS, Kubernetes on EC2, Fargate. On Kubernetes, Container Insights uses a containerized agent' },
           { name: 'Lambda Insights', pick: 'Troubleshoot Lambda: memory, CPU, cold starts', note: 'Added as a Lambda layer' },
           { name: 'Contributor Insights', pick: 'Top-N contributors in logs, e.g. top 10 IPs in VPC Flow Logs', note: 'Built on CloudWatch Logs' },
           { name: 'Application Insights', pick: 'Auto dashboard of problems for an app (Java, .NET, IIS, databases)', note: 'Findings go to EventBridge and SSM OpsCenter' },
@@ -72,10 +72,10 @@ export const managementServices: Service[] = [
       },
     ],
     lookAlikes: [
-      { name: 'AWS CloudTrail', serviceId: 'cloudtrail', diff: 'Who made which API call. CloudWatch = how is it performing.' },
-      { name: 'AWS Config', serviceId: 'config', diff: 'What config changed and is it compliant. CloudWatch = metrics, logs, alarms.' },
-      { name: 'Amazon EventBridge', serviceId: 'eventbridge', diff: 'Routes events to targets (was CloudWatch Events). CloudWatch alarms watch metrics.' },
-      { name: 'AWS X-Ray', serviceId: 'xray', diff: 'Traces one request across many services. CloudWatch = metrics and logs.' },
+      { name: 'AWS CloudTrail', serviceId: 'cloudtrail', diff: 'CloudTrail shows who made which API call. CloudWatch shows how things are performing.' },
+      { name: 'AWS Config', serviceId: 'config', diff: 'Config shows what config changed and if it is compliant. CloudWatch handles metrics, logs and alarms.' },
+      { name: 'Amazon EventBridge', serviceId: 'eventbridge', diff: 'EventBridge routes events to targets (was CloudWatch Events). CloudWatch alarms watch metrics.' },
+      { name: 'AWS X-Ray', serviceId: 'xray', diff: 'X-Ray traces one request across many services. CloudWatch holds metrics and logs.' },
     ],
     numbers: [
       { label: 'EC2 metrics', value: 'every 5 min (basic), 1 min (detailed, paid)' },
@@ -86,14 +86,14 @@ export const managementServices: Service[] = [
       { label: 'Alarm states', value: 'OK, INSUFFICIENT_DATA, ALARM' },
     ],
     tips: [
-      'EC2 RAM, swap or processes = custom metric or CloudWatch Unified Agent. Not sent by default.',
-      'Logs to S3 in batch = export task. Real time = subscription filter -> Kinesis / Firehose / Lambda.',
-      'Logs Insights = query past logs. Not a real-time engine.',
-      'Alert on a word in logs = metric filter + alarm -> SNS.',
-      'Reduce alarm noise = composite alarm (AND / OR).',
-      'Recover an EC2 instance and keep its IPs = alarm on system status check with recover action.',
-      'Instance status check failed = reboot action. System status check failed = recover action.',
-      '"Top N" IPs or URLs = Contributor Insights.',
+      'If the question says EC2 RAM, swap or processes, pick a custom metric or the CloudWatch Unified Agent (because EC2 does not send them by default).',
+      'If the question says logs to S3 in batch, pick an export task. If it says real time, pick a subscription filter to Kinesis, Firehose or Lambda.',
+      'If the question says query past logs, pick Logs Insights. Logs Insights is not a real-time engine.',
+      'If the question says alert on a word in logs, pick a metric filter plus an alarm that notifies SNS.',
+      'If the question says reduce alarm noise, pick a composite alarm (AND / OR).',
+      'If the question says recover an EC2 instance and keep its IPs, pick an alarm on the system status check with the recover action.',
+      'If the instance status check failed, pick the reboot action. If the system status check failed, pick the recover action.',
+      'If the question says "top N" IPs or URLs, pick Contributor Insights.',
     ],
     diagrams: ['cloudwatch-agent-alarm', 'cloudwatch-metric-filter', 'cloudwatch-logs-central'],
     links: [
@@ -119,33 +119,46 @@ export const managementServices: Service[] = [
     touches: [
       { scope: 'global', why: 'Also records calls to global services such as IAM' },
     ],
-    oneLine: 'Records every API call in your account: who did what, when, from where. For audit and compliance.',
+    oneLine: 'Records every API call in your account: who did what, when, and from where. CloudTrail is used for audit and compliance.',
     where:
-      'On by default in every account. Event history keeps 90 days per region in the console. ' +
-      'A trail can cover all regions or one region, and sends logs to S3 and/or CloudWatch Logs.',
+      'CloudTrail is on by default in every account. In the console, Event history keeps 90 days of events per region. ' +
+      'A trail can cover all regions or one region. A trail sends logs to S3, to CloudWatch Logs, or to both.',
+    builtOn: {
+      text:
+        'Every API call becomes one event. Event history keeps management events for 90 days for free, and you cannot change Event history. ' +
+        'When you create a trail, the trail also writes copies of the events to your S3 bucket. ' +
+        'The trail also passes the events to the EventBridge default bus. The bus only routes the events; it does not store them.',
+      parts: [
+        { name: 'Event history (AWS side, 90 days)' },
+        { name: 'Trail -> your S3 bucket', serviceId: 's3' },
+        { name: 'CloudWatch Logs (optional)', serviceId: 'cloudwatch' },
+        { name: 'EventBridge default bus', serviceId: 'eventbridge' },
+      ],
+      diagrams: ['built-cloudtrail-two-stores'],
+    },
     variants: [
       {
         title: 'Event types',
         rows: [
           { name: 'Management events', pick: 'Changes to resources: create subnet, attach policy, terminate instance', note: 'Logged by default. Split into Read and Write' },
-          { name: 'Data events', pick: 'S3 object calls (GetObject, PutObject, DeleteObject), Lambda Invoke', note: 'Off by default (high volume). Turn on per trail' },
-          { name: 'Insights events', pick: 'Spot unusual activity, e.g. a burst of IAM actions or hitting limits', note: 'Paid, must enable. Learns a baseline from write management events. Can raise EventBridge events' },
+          { name: 'Data events', pick: 'S3 object calls (GetObject, PutObject, DeleteObject), Lambda Invoke', note: 'Off by default because of the high volume. You turn data events on per trail' },
+          { name: 'Insights events', pick: 'Spot unusual activity, e.g. a burst of IAM actions or hitting limits', note: 'Paid; you must turn it on. Learns a normal baseline from write management events. Can raise EventBridge events' },
         ],
       },
       {
         title: 'Where events go',
         rows: [
           { name: 'Event history', pick: 'Quick look at the last 90 days', note: 'Management events only. Free' },
-          { name: 'Trail -> S3', pick: 'Keep longer than 90 days, e.g. a yearly audit', note: 'Query with Athena' },
+          { name: 'Trail -> S3', pick: 'Keep longer than 90 days, e.g. a yearly audit', note: 'Query the logs with Athena' },
           { name: 'Trail -> CloudWatch Logs', pick: 'Metric filters and alarms on API calls' },
           { name: 'EventBridge rule', pick: 'React to one API call, e.g. alert when someone deletes a table' },
         ],
       },
     ],
     lookAlikes: [
-      { name: 'Amazon CloudWatch', serviceId: 'cloudwatch', diff: 'Performance metrics, logs and alarms. Not who called which API.' },
-      { name: 'AWS Config', serviceId: 'config', diff: 'Timeline of resource config and compliance. CloudTrail shows the API call that caused the change.' },
-      { name: 'Amazon GuardDuty', serviceId: 'guardduty', diff: 'Reads CloudTrail (and other logs) to find threats for you. CloudTrail only records.' },
+      { name: 'Amazon CloudWatch', serviceId: 'cloudwatch', diff: 'CloudWatch has performance metrics, logs and alarms. CloudWatch does not show who called which API.' },
+      { name: 'AWS Config', serviceId: 'config', diff: 'Config keeps a timeline of resource config and compliance. CloudTrail shows the API call that caused the change.' },
+      { name: 'Amazon GuardDuty', serviceId: 'guardduty', diff: 'GuardDuty reads CloudTrail (and other logs) to find threats for you. CloudTrail only records.' },
     ],
     numbers: [
       { label: 'Event history', value: '90 days of management events' },
@@ -153,11 +166,11 @@ export const managementServices: Service[] = [
       { label: 'Insights events', value: 'off by default, paid' },
     ],
     tips: [
-      '"Who terminated this instance / deleted this bucket?" = CloudTrail.',
-      'Audit older than 90 days = trail to S3, query with Athena.',
-      'Alert on a specific API call = CloudTrail + EventBridge rule.',
-      'S3 object-level or Lambda invoke logging = enable data events.',
-      'Unusual API activity = CloudTrail Insights.',
+      'If the question says "Who terminated this instance / deleted this bucket?", pick CloudTrail.',
+      'If the question says audit older than 90 days, pick a trail to S3 and query the logs with Athena.',
+      'If the question says alert on a specific API call, pick a CloudTrail trail plus an EventBridge rule.',
+      'If the question says S3 object-level or Lambda invoke logging, turn on data events.',
+      'If the question says unusual API activity, pick CloudTrail Insights.',
     ],
     diagrams: ['cloudtrail-api-alert', 'cloudtrail-audit'],
     links: [
@@ -181,14 +194,22 @@ export const managementServices: Service[] = [
     touches: [
       { scope: 'global', why: 'Can also record global resources: IAM users, groups, roles, policies' },
     ],
-    oneLine: 'Records how each resource is configured over time, and checks it against compliance rules.',
+    oneLine: 'Records how each resource is configured over time. Config also checks each resource against compliance rules.',
     where:
-      'Per region: turn it on in each region. An aggregator gathers results from many regions and accounts into one place. ' +
-      'History is stored in S3 (query with Athena).',
+      'Config works per region, so you turn Config on in each region. An aggregator gathers Config results from many regions and accounts into one place. ' +
+      'Config stores history in S3, and you can query the history with Athena.',
     builtOn: {
-      text: 'Custom rules run your own Lambda function (or a Guard policy). Remediation runs a Systems Manager Automation runbook.',
-      parts: [{ name: 'Lambda (custom rules)', serviceId: 'lambda' }, { name: 'Systems Manager Automation', serviceId: 'systems-manager' }],
-      diagrams: ['config-remediation'],
+      text:
+        'Config calls the Describe and List APIs of your resources. Config saves each state as a configuration item. ' +
+        'Configuration items go to your S3 bucket and to an SNS change stream. Rules judge each configuration item. A rule can be AWS managed, your own Lambda, or a Guard policy. ' +
+        'If a resource fails a rule, an SSM Automation runbook can fix the resource.',
+      parts: [
+        { name: 'S3 bucket (history, snapshots)', serviceId: 's3' },
+        { name: 'SNS (change stream)', serviceId: 'sns' },
+        { name: 'Lambda (custom rules)', serviceId: 'lambda' },
+        { name: 'Systems Manager Automation', serviceId: 'systems-manager' },
+      ],
+      diagrams: ['built-config-recorder'],
     },
     variants: [
       {
@@ -203,17 +224,17 @@ export const managementServices: Service[] = [
       {
         title: 'What to do when non-compliant',
         rows: [
-          { name: 'Remediation (SSM Automation)', pick: 'Fix it, e.g. deactivate IAM keys older than 90 days', note: 'Manual or automatic, with retries. AWS-managed or custom runbook (custom can call Lambda)' },
+          { name: 'Remediation (SSM Automation)', pick: 'Fix the resource, e.g. deactivate IAM keys older than 90 days', note: 'Manual or automatic, with retries. AWS-managed or custom runbook (custom can call Lambda)' },
           { name: 'EventBridge rule', pick: 'React to non-compliance events' },
           { name: 'SNS topic', pick: 'Send all changes and compliance updates to admins (filter the topic)' },
         ],
       },
     ],
     lookAlikes: [
-      { name: 'AWS CloudTrail', serviceId: 'cloudtrail', diff: 'Who made the API call. Config shows what the resource looks like now and before.' },
-      { name: 'Amazon CloudWatch', serviceId: 'cloudwatch', diff: 'Performance metrics and logs, not configuration compliance.' },
-      { name: 'IAM / SCPs', serviceId: 'iam', diff: 'Block actions before they happen. Config only detects and reports after.' },
-      { name: 'AWS Trusted Advisor', serviceId: 'trusted-advisor', diff: 'Fixed AWS best-practice checks for the account. Config runs your chosen rules on each resource.' },
+      { name: 'AWS CloudTrail', serviceId: 'cloudtrail', diff: 'CloudTrail shows who made the API call. Config shows what the resource looks like now and before.' },
+      { name: 'Amazon CloudWatch', serviceId: 'cloudwatch', diff: 'CloudWatch has performance metrics and logs, not configuration compliance.' },
+      { name: 'IAM / SCPs', serviceId: 'iam', diff: 'IAM and SCPs block actions before they happen. Config only detects and reports after the change.' },
+      { name: 'AWS Trusted Advisor', serviceId: 'trusted-advisor', diff: 'Trusted Advisor runs fixed AWS best-practice checks on the account. Config runs your chosen rules on each resource.' },
     ],
     numbers: [
       { label: 'Configuration item', value: '$0.003 each (continuous recording)' },
@@ -222,11 +243,11 @@ export const managementServices: Service[] = [
       { label: 'Remediation retries', value: 'up to 5' },
     ],
     tips: [
-      '"What changed, when, and is it compliant?" = Config.',
-      'Config does NOT prevent actions. To block, use IAM or SCPs.',
-      'Auto-fix non-compliant resources = Config rule + SSM Automation remediation.',
-      'Many accounts and regions in one view = Config aggregator.',
-      'Unrestricted SSH on security groups, public buckets = Config rules.',
+      'If the question says "What changed, when, and is it compliant?", pick Config.',
+      'Config does NOT prevent actions. If the question says block, pick IAM or SCPs.',
+      'If the question says auto-fix non-compliant resources, pick a Config rule with SSM Automation remediation.',
+      'If the question says many accounts and regions in one view, pick a Config aggregator.',
+      'If the question says unrestricted SSH on security groups or public buckets, pick Config rules.',
     ],
     diagrams: ['config-remediation'],
     links: [
@@ -249,19 +270,19 @@ export const managementServices: Service[] = [
     home: 'region',
     status: 'full',
     notes: 'CloudFormation',
-    oneLine: 'Infrastructure as code. Describe resources in a template; CloudFormation builds them in the right order.',
+    oneLine: 'Infrastructure as code. You describe resources in a template, and CloudFormation builds them in the right order.',
     where:
-      'A stack lives in one region. AMI IDs and AZ names are per region, so hard-coded values tie a template to one region. ' +
-      'Use the same template to repeat a setup across regions or accounts.',
+      'A stack lives in one region. AMI IDs and AZ names differ per region, so hard-coded values tie a template to one region. ' +
+      'To repeat a setup across regions or accounts, use the same template.',
     variants: [
       {
         title: 'Building blocks',
         rows: [
           { name: 'Template', pick: 'The code (YAML/JSON) that declares what you want', note: 'Declarative: you say what, not how' },
-          { name: 'Stack', pick: 'One deployed copy of a template', note: 'Delete the stack = delete all its resources in the right order. Stack tags flow to every resource' },
+          { name: 'Stack', pick: 'One deployed copy of a template', note: 'When you delete the stack, CloudFormation deletes all its resources in the right order. Stack tags flow to every resource' },
           { name: 'Parameters', pick: 'Reuse one template with different inputs (dev, prod)', note: 'Can read values from SSM Parameter Store' },
-          { name: 'Change set', pick: 'Preview what an update will add, change or remove', note: 'Watch for "Replacement = true": old resource deleted, new one made' },
-          { name: 'Service role', pick: 'Least privilege: CloudFormation acts with its own IAM role', note: 'User needs only CloudFormation permissions + iam:PassRole. Cannot be removed from the stack later' },
+          { name: 'Change set', pick: 'Preview what an update will add, change or remove', note: 'Watch for "Replacement = true", which means the old resource is deleted and a new resource is made' },
+          { name: 'Service role', pick: 'Least privilege: CloudFormation acts with its own IAM role', note: 'The user needs only CloudFormation permissions + iam:PassRole. The service role cannot be removed from the stack later' },
           { name: 'Custom resource', pick: 'A resource CloudFormation does not support yet' },
           { name: 'StackSets', pick: 'Deploy one template to many accounts and regions in one go' },
           { name: 'Infrastructure Composer', pick: 'See a template as a diagram, or draw one', note: 'Was Application Composer' },
@@ -269,16 +290,16 @@ export const managementServices: Service[] = [
       },
     ],
     lookAlikes: [
-      { name: 'AWS Elastic Beanstalk', serviceId: 'elastic-beanstalk', diff: 'Runs your app code on a ready platform. CloudFormation builds any resources you declare.' },
+      { name: 'AWS Elastic Beanstalk', serviceId: 'elastic-beanstalk', diff: 'Elastic Beanstalk runs your app code on a ready platform. CloudFormation builds any resources you declare.' },
       { name: 'AWS Service Catalog', serviceId: 'service-catalog', diff: 'A shop of approved CloudFormation products that users can launch themselves.' },
-      { name: 'AWS Systems Manager', serviceId: 'systems-manager', diff: 'Manages what runs on servers (patches, commands). CloudFormation creates the resources.' },
+      { name: 'AWS Systems Manager', serviceId: 'systems-manager', diff: 'Systems Manager manages what runs on servers (patches, commands). CloudFormation creates the resources.' },
     ],
     tips: [
-      'Repeat the same architecture in many environments, regions or accounts = CloudFormation.',
-      'Users create stacks without direct resource rights = service role + iam:PassRole.',
-      'Preview an update before it runs = change set.',
-      'Do not change stack resources by hand. Update the template.',
-      'Save cost on dev: delete the stack at night, recreate it in the morning.',
+      'If the question says repeat the same architecture in many environments, regions or accounts, pick CloudFormation.',
+      'If users must create stacks without direct rights on the resources, pick a service role plus iam:PassRole.',
+      'If the question says preview an update before it runs, pick a change set.',
+      'Do not change stack resources by hand. Update the template instead.',
+      'If the question says save cost on dev, delete the stack at night and recreate the stack in the morning.',
     ],
     diagrams: ['cloudformation-change-set', 'cloudformation-stacksets'],
     links: [
@@ -300,15 +321,17 @@ export const managementServices: Service[] = [
     notes: 'Systems Manager',
     touches: [
       { scope: 'onprem', why: 'On-premises servers with the SSM Agent become managed nodes too' },
-      { scope: 'subnet-private', why: 'The SSM Agent on each EC2 instance talks to SSM. No inbound port needed' },
+      { scope: 'subnet-private', why: 'The SSM Agent on each EC2 instance talks out to SSM, so no inbound port is needed' },
     ],
-    oneLine: 'One place to manage a fleet of servers: shell access, run commands, patch, schedule tasks, and store config.',
+    oneLine: 'One place to manage a fleet of servers. Systems Manager gives shell access, runs commands, patches, schedules tasks, and stores config.',
     where:
-      'A regional service. Works on EC2 and on-premises servers that run the SSM Agent ("managed nodes", seen in Fleet Manager). ' +
-      'EC2 needs an instance profile with the AmazonSSMManagedInstanceCore policy.',
+      'Systems Manager is a regional service. Systems Manager works on EC2 and on-premises servers that run the SSM Agent. ' +
+      'These servers are called "managed nodes", and you see them in Fleet Manager. ' +
+      'An EC2 instance needs an instance profile (the container that passes an IAM role to the instance) with the AmazonSSMManagedInstanceCore policy.',
     builtOn: {
-      text: 'The SSM Agent on each server takes jobs from Systems Manager and runs them. Parameter Store SecureString values are encrypted with a KMS key (default aws/ssm).',
+      text: 'The SSM Agent on each server takes jobs from Systems Manager and runs the jobs. Parameter Store encrypts SecureString values with a KMS key (default aws/ssm).',
       parts: [{ name: 'SSM Agent' }, { name: 'KMS', serviceId: 'kms' }],
+      diagrams: ['built-ssm-agent', 'built-ssm-parameter-kms'],
     },
     variants: [
       {
@@ -327,7 +350,7 @@ export const managementServices: Service[] = [
         title: 'Parameter Store tiers',
         rows: [
           { name: 'Standard', pick: 'Most config values', note: 'Free. Up to 10,000 parameters, 4 KB each. No policies, no cross-account sharing' },
-          { name: 'Advanced', pick: 'Big values, expiry policies, or sharing with other accounts', note: '$0.05 per parameter per month (from the lecture). Up to 100,000, 8 KB each. Can upgrade Standard -> Advanced, not back' },
+          { name: 'Advanced', pick: 'Big values, expiry policies, or sharing with other accounts', note: '$0.05 per parameter per month (from the lecture). Up to 100,000, 8 KB each. You can upgrade Standard to Advanced, but not back' },
         ],
       },
       {
@@ -335,7 +358,7 @@ export const managementServices: Service[] = [
         rows: [
           { name: 'String', pick: 'Plain text value' },
           { name: 'StringList', pick: 'Comma-separated list' },
-          { name: 'SecureString', pick: 'Secrets, encrypted with KMS', note: 'Default key alias/aws/ssm or your own. Reader also needs KMS permission' },
+          { name: 'SecureString', pick: 'Secrets, encrypted with KMS', note: 'Default key alias/aws/ssm, or your own key. The reader also needs KMS permission on the key' },
           { name: 'Parameter policy (Advanced only)', pick: 'Expire a password (TTL) or warn if it is old', note: 'With EventBridge: e.g. warn 15 days before expiry, or if unchanged for 20 days' },
           { name: 'Get by path', pick: 'Read a whole branch, e.g. all /my-app/dev/ values', note: 'Add the recursive flag for nested levels' },
           { name: 'Public parameters', pick: 'AWS-published values, e.g. latest Amazon Linux AMI ID per region' },
@@ -351,8 +374,8 @@ export const managementServices: Service[] = [
       },
     ],
     lookAlikes: [
-      { name: 'AWS Secrets Manager', serviceId: 'secrets-manager', diff: 'For secrets with automatic rotation (Lambda) and RDS/Aurora integration. $0.40 per secret per month. Parameter Store has no rotation.' },
-      { name: 'AWS CloudFormation', serviceId: 'cloudformation', diff: 'Creates resources from templates. SSM manages what runs on servers.' },
+      { name: 'AWS Secrets Manager', serviceId: 'secrets-manager', diff: 'Secrets Manager is for secrets with automatic rotation (Lambda) and RDS/Aurora integration. $0.40 per secret per month. Parameter Store has no rotation.' },
+      { name: 'AWS CloudFormation', serviceId: 'cloudformation', diff: 'CloudFormation creates resources from templates. SSM manages what runs on servers.' },
     ],
     numbers: [
       { label: 'Parameter Store Standard', value: 'free, 10,000 params, 4 KB each' },
@@ -361,12 +384,12 @@ export const managementServices: Service[] = [
       { label: 'EC2 IAM policy', value: 'AmazonSSMManagedInstanceCore' },
     ],
     tips: [
-      'Shell with no port 22, no bastion, no SSH keys = Session Manager.',
-      'Run a script on 100 servers = Run Command.',
-      'Patch on a schedule + compliance report = Patch Manager + Maintenance Window.',
-      'AWS Config auto-remediation = SSM Automation runbook.',
-      'Cheap config and secrets by path, no rotation = Parameter Store. Rotation = Secrets Manager.',
-      'Parameter expiry (TTL) = Advanced tier only.',
+      'If the question says shell with no port 22, no bastion and no SSH keys, pick Session Manager.',
+      'If the question says run a script on 100 servers, pick Run Command.',
+      'If the question says patch on a schedule with a compliance report, pick Patch Manager plus a Maintenance Window.',
+      'If the question says AWS Config auto-remediation, pick an SSM Automation runbook.',
+      'If the question says cheap config and secrets by path with no rotation, pick Parameter Store. If the question needs rotation, pick Secrets Manager.',
+      'If the question says parameter expiry (TTL), pick the Advanced tier (because only Advanced has parameter policies).',
     ],
     diagrams: ['systems-manager-session-manager', 'systems-manager-patching'],
     links: [
@@ -388,8 +411,8 @@ export const managementServices: Service[] = [
     home: 'global',
     status: 'full',
     notes: 'Well-Architected & Trusted Advisor',
-    oneLine: 'Automatic checks on your account with advice: cost, security, limits and more. Nothing to install.',
-    where: 'Account-wide, from the console. How many checks you see depends on your support plan.',
+    oneLine: 'Runs automatic checks on your account and gives advice on cost, security, limits and more. You install nothing.',
+    where: 'Trusted Advisor works account-wide, from the console. Your support plan decides how many checks you see.',
     variants: [
       {
         title: 'Check categories',
@@ -406,24 +429,24 @@ export const managementServices: Service[] = [
         title: 'Access by support plan',
         rows: [
           { name: 'Basic (and Developer)', pick: 'Free core checks', note: 'All service limits checks plus selected security and fault tolerance checks' },
-          { name: 'Business / Enterprise', pick: 'Full set of checks + AWS Support API access', note: 'AWS now names this Business Support+, Enterprise Support or Unified Operations. Exam may use the old names' },
+          { name: 'Business / Enterprise', pick: 'Full set of checks + AWS Support API access', note: 'AWS now names these plans Business Support+, Enterprise Support or Unified Operations. The exam may use the old names' },
         ],
       },
     ],
     lookAlikes: [
-      { name: 'AWS Well-Architected Tool', serviceId: 'well-architected', diff: 'You answer questions about one workload. Trusted Advisor scans the account automatically.' },
-      { name: 'AWS Config', serviceId: 'config', diff: 'Your own rules on each resource, with history. Trusted Advisor = fixed AWS checks.' },
-      { name: 'AWS Compute Optimizer', serviceId: 'compute-optimizer', diff: 'Right-sizing advice for compute only, from usage data.' },
+      { name: 'AWS Well-Architected Tool', serviceId: 'well-architected', diff: 'In the Well-Architected Tool, you answer questions about one workload. Trusted Advisor scans the account automatically.' },
+      { name: 'AWS Config', serviceId: 'config', diff: 'Config runs your own rules on each resource, with history. Trusted Advisor runs fixed AWS checks.' },
+      { name: 'AWS Compute Optimizer', serviceId: 'compute-optimizer', diff: 'Compute Optimizer gives right-sizing advice for compute only, from usage data.' },
     ],
     numbers: [
       { label: 'Categories', value: '6' },
       { label: 'Full checks + Support API', value: 'Business / Enterprise support plan' },
     ],
     tips: [
-      'Account-wide best-practice checks across 6 categories = Trusted Advisor.',
-      'All checks or programmatic access (Support API) = Business or Enterprise support.',
-      'Free tier sees service limits and a few core security checks.',
-      'Warn before Reserved Instances run out = Trusted Advisor RI expiration check. RIs do not auto-renew; usage falls back to On-Demand price.',
+      'If the question says account-wide best-practice checks across 6 categories, pick Trusted Advisor.',
+      'If the question says all checks or programmatic access (Support API), pick Business or Enterprise support.',
+      'The free core checks cover service limits and a few core security checks.',
+      'If the question says warn before Reserved Instances run out, pick the Trusted Advisor RI expiration check. RIs do not auto-renew, so usage falls back to the On-Demand price.',
       'Note: AWS says Developer and Business Support end on 1 January 2027 (replaced by Business Support+).',
     ],
     links: [
@@ -441,7 +464,7 @@ export const managementServices: Service[] = [
     home: 'global',
     status: 'full',
     notes: 'Well-Architected & Trusted Advisor',
-    oneLine: 'Review a workload against the six pillars of the Well-Architected Framework, and get an improvement plan.',
+    oneLine: 'Helps you review a workload against the six pillars of the Well-Architected Framework, and gives you an improvement plan.',
     where: 'A console tool. You define a workload (owner, environment, regions, account IDs) and answer questions about it.',
     variants: [
       {
@@ -472,10 +495,10 @@ export const managementServices: Service[] = [
       { label: 'Pillars', value: '6' },
     ],
     tips: [
-      'Memorize the six pillar names. Sustainability is the newest.',
-      'Pillars work together, not as trade-offs.',
+      'Memorize the six pillar names. Sustainability is the newest pillar.',
+      'The pillars work together, not as trade-offs.',
       'Design principles: stop guessing capacity, test at production scale, automate, evolve, use data, game days.',
-      'Review a workload against best practices = Well-Architected Tool.',
+      'If the question says review a workload against best practices, pick the Well-Architected Tool.',
     ],
     links: [
       { to: 'trusted-advisor', kind: 'alternative', label: 'often confused' },
@@ -494,12 +517,12 @@ export const managementServices: Service[] = [
     status: 'full',
     notes: 'AWS CLI & CloudShell',
     touches: [
-      { scope: 'region', why: 'CloudShell runs in the console, in the region you are in (not every region has it)' },
+      { scope: 'region', why: 'CloudShell runs in the console, in the region you are in (not every region has CloudShell)' },
     ],
-    oneLine: 'Control AWS by typing commands that start with "aws", e.g. aws s3 cp. Good for scripts.',
+    oneLine: 'Lets you control AWS by typing commands that start with "aws", e.g. aws s3 cp. The CLI is good for scripts.',
     where:
-      'Installed on your laptop or server. Calls AWS public APIs over the internet. ' +
-      'It has exactly the same rights as the user whose access keys it uses.',
+      'You install the CLI on your laptop or server. The CLI calls AWS public APIs over the internet. ' +
+      'The CLI has exactly the same rights as the user whose access keys the CLI uses.',
     variants: [
       {
         title: 'Ways to reach AWS',
@@ -521,18 +544,18 @@ export const managementServices: Service[] = [
       },
     ],
     lookAlikes: [
-      { name: 'AWS CloudShell', diff: 'The CLI already set up in the browser. No install, no access keys.' },
-      { name: 'Session Manager', serviceId: 'systems-manager', diff: 'A shell on your EC2 server. The CLI / CloudShell call AWS APIs, not log in to servers.' },
+      { name: 'AWS CloudShell', diff: 'CloudShell is the CLI already set up in the browser. No install, no access keys.' },
+      { name: 'Session Manager', serviceId: 'systems-manager', diff: 'Session Manager gives a shell on your EC2 server. The CLI and CloudShell call AWS APIs; they do not log in to servers.' },
     ],
     numbers: [
       { label: 'Secret access key', value: 'shown once only' },
       { label: 'CloudShell price', value: 'free' },
     ],
     tips: [
-      'Access keys power the CLI and SDK. Keep them secret.',
-      'Apps on EC2 or Lambda = IAM role, never access keys.',
-      'Free browser terminal with your console rights = CloudShell.',
-      'Remove a user\'s permission -> the same call fails in console and CLI.',
+      'Access keys power the CLI and SDK. Keep access keys secret.',
+      'If the question says apps on EC2 or Lambda, pick an IAM role, never access keys.',
+      'If the question says free browser terminal with your console rights, pick CloudShell.',
+      'When you remove a user\'s permission, the same call fails in both the console and the CLI.',
     ],
     links: [
       { to: 'iam', kind: 'uses', label: 'access keys' },
@@ -550,7 +573,7 @@ export const managementServices: Service[] = [
     home: 'region',
     status: 'grey',
     oneLine: 'Deploys new app versions to EC2, on-premises servers, Lambda or ECS, with automatic rollback.',
-    where: 'Regional. EC2 and on-premises servers need the CodeDeploy agent. Lambda and ECS need no agent.',
+    where: 'CodeDeploy is regional. EC2 and on-premises servers need the CodeDeploy agent. Lambda and ECS need no agent.',
     variants: [
       {
         title: 'Deployment types',
@@ -562,11 +585,11 @@ export const managementServices: Service[] = [
     ],
     lookAlikes: [
       { name: 'Load balancer weights / Lambda aliases', serviceId: 'elb', diff: 'CodeDeploy does not split traffic itself. It moves traffic through an ALB / NLB target group, a Lambda alias, or ECS behind a load balancer.' },
-      { name: 'AWS Elastic Beanstalk', serviceId: 'elastic-beanstalk', diff: 'Runs the whole app platform for you. CodeDeploy only pushes code to compute you already have.' },
+      { name: 'AWS Elastic Beanstalk', serviceId: 'elastic-beanstalk', diff: 'Elastic Beanstalk runs the whole app platform for you. CodeDeploy only pushes code to compute you already have.' },
     ],
     tips: [
-      'Deploy code to EC2 / on-premises / Lambda / ECS with rollback = CodeDeploy.',
-      'CodeDeploy has a blue/green type, but it is not a traffic router. Blue/green with no DNS caching = ALB weighted target groups or Global Accelerator.',
+      'If the question says deploy code to EC2, on-premises, Lambda or ECS with rollback, pick CodeDeploy.',
+      'CodeDeploy has a blue/green type, but CodeDeploy is not a traffic router. If the question says blue/green with no DNS caching, pick ALB weighted target groups or Global Accelerator.',
     ],
     links: [
       { to: 'ec2', kind: 'uses', label: 'deploys to' },
@@ -583,7 +606,7 @@ export const managementServices: Service[] = [
     home: 'global',
     status: 'grey',
     oneLine: 'Shows AWS service problems and planned events, both for everyone and for the resources in your account.',
-    where: 'Global view in the console. Account events also go to EventBridge.',
+    where: 'A global view in the console. Events for your account also go to EventBridge.',
     variants: [
       {
         title: 'Two views',
@@ -594,8 +617,8 @@ export const managementServices: Service[] = [
       },
     ],
     tips: [
-      'AWS outage or maintenance affecting YOUR resources = AWS Health Dashboard (account view).',
-      'Automate a response to a Health event = EventBridge rule on AWS Health events.',
+      'If the question says an AWS outage or maintenance affects YOUR resources, pick the AWS Health Dashboard (account view).',
+      'If the question says automate a response to a Health event, pick an EventBridge rule on AWS Health events.',
     ],
     links: [
       { to: 'eventbridge', kind: 'sends', label: 'health events' },
@@ -610,9 +633,9 @@ export const managementServices: Service[] = [
     home: 'region',
     status: 'grey',
     oneLine: 'Tracks and limits software licences (e.g. Microsoft, Oracle) you use on AWS and on premises.',
-    where: 'Regional. Can track usage across accounts in AWS Organizations.',
+    where: 'License Manager is regional. License Manager can track usage across accounts in AWS Organizations.',
     tips: [
-      'Stop going over licence counts when you bring your own licence (BYOL) = License Manager rules.',
+      'If the question says stop going over licence counts when you bring your own licence (BYOL), pick License Manager rules.',
       'Per-socket / per-core licences often pair with EC2 Dedicated Hosts.',
     ],
     links: [
@@ -628,9 +651,9 @@ export const managementServices: Service[] = [
     home: 'region',
     status: 'grey',
     oneLine: 'Managed Grafana: dashboards that pull data from many sources such as CloudWatch and Prometheus.',
-    where: 'Regional. You create a workspace. Users sign in with IAM Identity Center or SAML.',
+    where: 'Managed Grafana is regional. You create a workspace. Users sign in with IAM Identity Center or SAML.',
     tips: [
-      'Grafana dashboards without running Grafana servers = Managed Grafana.',
+      'If the question says Grafana dashboards without running Grafana servers, pick Managed Grafana.',
       'Often paired with Managed Service for Prometheus for container metrics.',
     ],
     links: [
@@ -647,10 +670,10 @@ export const managementServices: Service[] = [
     home: 'region',
     status: 'grey',
     oneLine: 'Managed, Prometheus-compatible store for container metrics. Query with PromQL.',
-    where: 'Regional. You create a workspace. Data is stored across several AZs.',
+    where: 'Managed Service for Prometheus is regional. You create a workspace. Metric data is stored across several AZs.',
     tips: [
-      'Already use Prometheus on Kubernetes and want no servers to run = Managed Service for Prometheus.',
-      'Show the metrics in dashboards = Amazon Managed Grafana.',
+      'If the question says you already use Prometheus on Kubernetes and want no servers to run, pick Managed Service for Prometheus.',
+      'If the question says show the Prometheus metrics in dashboards, pick Amazon Managed Grafana.',
     ],
     links: [
       { to: 'eks', kind: 'uses', label: 'collects metrics' },
@@ -664,10 +687,10 @@ export const managementServices: Service[] = [
     job: 'management',
     home: 'region',
     status: 'grey',
-    oneLine: 'Platform teams publish standard templates; developers deploy containers or serverless apps from them.',
-    where: 'Regional. Templates are built on CloudFormation (or Terraform).',
+    oneLine: 'Platform teams publish standard templates. Developers deploy containers or serverless apps from those templates.',
+    where: 'Proton is regional. Proton templates are built on CloudFormation (or Terraform).',
     tips: [
-      'Mostly a distractor. Self-service standard stacks for many teams is usually Service Catalog.',
+      'Proton is mostly a distractor. If the question says self-service standard stacks for many teams, the answer is usually Service Catalog.',
       'AWS has announced end of support for Proton. Check its current status.',
     ],
     links: [
@@ -681,11 +704,12 @@ export const managementServices: Service[] = [
     job: 'management',
     home: 'region',
     status: 'grey',
-    oneLine: 'A self-service shop of approved products. Admins publish CloudFormation templates; users launch only those.',
-    where: 'Regional. Portfolios can be shared with other accounts, e.g. through AWS Organizations.',
+    oneLine: 'A self-service shop of approved products. Admins publish CloudFormation templates, and users can launch only those approved templates.',
+    where: 'Service Catalog is regional. Portfolios can be shared with other accounts, e.g. through AWS Organizations.',
     builtOn: {
-      text: 'Launching a product makes a CloudFormation stack. Terraform configs also work as products.',
+      text: 'When a user launches a product, Service Catalog makes a CloudFormation stack. Terraform configs also work as products.',
       parts: [{ name: 'CloudFormation', serviceId: 'cloudformation' }],
+      diagrams: ['built-service-catalog-stack'],
     },
     variants: [
       {
@@ -698,8 +722,8 @@ export const managementServices: Service[] = [
       },
     ],
     tips: [
-      'Let users launch only approved, pre-set stacks = Service Catalog.',
-      'Governance + self-service + CloudFormation in one question = Service Catalog.',
+      'If the question says let users launch only approved, pre-set stacks, pick Service Catalog.',
+      'If governance, self-service and CloudFormation all appear in one question, pick Service Catalog.',
     ],
     links: [
       { to: 'cloudformation', kind: 'uses', label: 'products' },
@@ -713,10 +737,10 @@ export const managementServices: Service[] = [
     home: 'region',
     status: 'grey',
     oneLine: 'Traces one request as it passes through many services. Shows a service map, delays and errors.',
-    where: 'Regional. Apps send trace data with the SDK or an agent (e.g. X-Ray daemon or OpenTelemetry collector). Lambda and API Gateway have a tracing switch.',
+    where: 'X-Ray is regional. Apps send trace data with the SDK or an agent (e.g. X-Ray daemon or OpenTelemetry collector). Lambda and API Gateway have a tracing switch.',
     tips: [
-      'Find which microservice is slow or failing = X-Ray tracing.',
-      'Distributed tracing / service map = X-Ray. Metrics and logs = CloudWatch.',
+      'If the question says find which microservice is slow or failing, pick X-Ray tracing.',
+      'If the question says distributed tracing or service map, pick X-Ray. For metrics and logs, pick CloudWatch.',
       'The app needs IAM permission to send traces.',
     ],
     links: [

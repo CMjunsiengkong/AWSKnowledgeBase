@@ -22,9 +22,9 @@ export const integrationDiagrams: Diagram[] = [
     serviceId: 'sqs',
     title: 'Decouple with SQS: workers scale on queue length',
     caption:
-      'The web tier drops each request into an SQS queue and returns fast. Workers in an Auto Scaling group poll the queue, write to the database, then delete the message. ' +
+      'The web tier puts each request into an SQS queue and returns fast. Workers in an Auto Scaling group poll the queue, write to the database, then delete the message. ' +
       'A CloudWatch alarm on queue length (ApproximateNumberOfMessages) scales the workers out and in. ' +
-      'Exam hint: "sudden spike", "must not lose requests", "database overloaded" -> SQS buffer + ASG on queue length.',
+      'Exam hint: if the question says "sudden spike", "must not lose requests" or "database overloaded", use an SQS buffer and scale the ASG on queue length.',
     nodes: [
       I('web', 0, 140, 'Res_Amazon-EC2_Instances', 'Web tier', 'ASG behind an ALB', { w: 170 }),
       I('q', 250, 140, SQS, 'SQS queue', 'buffers requests'),
@@ -48,9 +48,9 @@ export const integrationDiagrams: Diagram[] = [
     serviceId: 'sqs',
     title: 'Dead-letter queue for messages that keep failing',
     caption:
-      'A consumer that cannot process a message does not delete it, so it comes back after the visibility timeout. ' +
-      'After maxReceiveCount receives (here 3), SQS moves it to the dead-letter queue, so one bad message does not block the rest. ' +
-      'An alarm on the DLQ tells the team; after the fix, redrive moves the messages back to the source queue.',
+      'When a consumer cannot process a message, the consumer does not delete the message. So the message comes back after the visibility timeout. ' +
+      'After maxReceiveCount receives (here 3), SQS moves the message to the dead-letter queue. So one bad message does not block the other messages. ' +
+      'An alarm on the DLQ tells the team. After the fix, redrive moves the messages back to the source queue.',
     nodes: [
       I('prod', 0, 100, APP, 'Producer'),
       I('q', 240, 100, SQS, 'Source queue', 'maxReceiveCount = 3'),
@@ -74,9 +74,9 @@ export const integrationDiagrams: Diagram[] = [
     serviceId: 'sqs',
     title: 'FIFO queue: order per message group, parallel across groups',
     caption:
-      'Every message to a FIFO queue carries a message group ID (here, the customer). Messages in one group come out strictly in order, one consumer at a time. ' +
-      'Different groups are handed to different consumers in parallel. A deduplication ID seen again within 5 minutes is dropped. ' +
-      'Exam hint: "order + no duplicates" -> FIFO (name ends in .fifo); more group IDs = more parallel consumers.',
+      'Every message sent to a FIFO queue carries a message group ID (here, the customer). Messages in one group come out strictly in order, to one consumer at a time. ' +
+      'Messages in different groups go to different consumers in parallel. If a deduplication ID is seen again within 5 minutes, SQS drops that message. ' +
+      'Exam hint: "order + no duplicates" means a FIFO queue (name ends in .fifo). More group IDs means more parallel consumers.',
     nodes: [
       I('prod', 0, 170, APP, 'Producer', 'group ID + dedup ID', { w: 180 }),
       G('fifo', 'plain', 270, 0, 260, 440, 'FIFO queue: orders.fifo'),
@@ -102,9 +102,9 @@ export const integrationDiagrams: Diagram[] = [
     serviceId: 'sns',
     title: 'Fan-out: one SNS topic to many SQS queues',
     caption:
-      'Publish once to an SNS topic; every subscriber gets its own copy. Each SQS queue lets its service work at its own pace and keeps messages if it is down. ' +
-      'S3 allows one event rule per event type and prefix, so to reach many targets send the S3 event to SNS and fan out. ' +
-      'Each queue\'s access policy must allow the topic to send to it.',
+      'You publish a message once to an SNS topic, and every subscriber gets its own copy. Each SQS queue lets its service work at its own pace. The queue also keeps messages while the service is down. ' +
+      'S3 allows one event rule per event type and prefix. So to reach many targets, send the S3 event to SNS, and SNS fans out to the targets. ' +
+      'Each queue\'s access policy must allow the topic to send to the queue.',
     nodes: [
       I('s3', 0, 40, S3, 'S3 bucket', 'event: object created'),
       I('order', 0, 290, APP, 'Order service', 'publishes "order placed"', { w: 190 }),
@@ -132,8 +132,8 @@ export const integrationDiagrams: Diagram[] = [
     title: 'SNS message filtering: one topic, each subscriber gets a subset',
     caption:
       'The order service publishes every order event to one topic. A JSON filter policy on each subscription picks which messages that subscriber gets. ' +
-      'A subscription with no filter policy gets everything, here sent through Firehose to S3 as an archive. ' +
-      'Exam hint: different subscribers need different subsets -> filter policies, not more topics.',
+      'A subscription with no filter policy gets every message. Here, that subscription sends all messages through Firehose to S3 as an archive. ' +
+      'Exam hint: if different subscribers need different subsets, use filter policies, not more topics.',
     nodes: [
       I('pub', 0, 175, APP, 'Order service', 'message attr: State', { w: 180 }),
       I('topic', 280, 175, TOPIC, 'SNS topic', 'orders'),
@@ -158,9 +158,9 @@ export const integrationDiagrams: Diagram[] = [
     serviceId: 'eventbridge',
     title: 'EventBridge: sources -> event bus -> rules -> targets',
     caption:
-      'AWS services, CloudTrail API calls, schedules and SaaS partners send events to an event bus. A rule matches an event pattern (or runs on a cron / rate schedule) and sends matching events to targets. ' +
+      'AWS services, CloudTrail API calls, schedules and SaaS partners send events to an event bus. A rule matches an event pattern, or runs on a cron / rate schedule. The rule sends matching events to targets. ' +
       'One rule can have several targets. SaaS events land on a partner event bus. ' +
-      'Exam hint: react to any API call = CloudTrail + EventBridge rule.',
+      'Exam hint: to react to any API call, use CloudTrail + an EventBridge rule.',
     nodes: [
       I('aws', 0, 0, 'Res_Amazon-EventBridge-Event', 'AWS service events', 'EC2 state change, S3', { w: 170 }),
       I('ct', 0, 140, 'Arch_AWS-CloudTrail', 'CloudTrail', 'any API call', { w: 170 }),
@@ -192,8 +192,8 @@ export const integrationDiagrams: Diagram[] = [
     title: 'Central event bus: member accounts send events to one account',
     caption:
       'Each member account has a rule whose target is the event bus in a central account. ' +
-      'The central bus has a resource-based policy that allows those accounts (or the whole organization) to PutEvents. ' +
-      'One rule in the central account then alerts the team, so security events from all accounts are handled in one place.',
+      'The central bus has a resource-based policy. The policy allows the member accounts (or the whole organization) to call PutEvents. ' +
+      'One rule in the central account then alerts the team. So security events from all accounts are handled in one place.',
     nodes: [
       G('acA', 'plain', 0, 0, 230, 160, 'Member account A'),
       I('a', 30, 45, 'Res_Amazon-EventBridge_Default-Event-Bus', 'Default event bus', 'rule target: central bus', { w: 170 }),
@@ -221,9 +221,9 @@ export const integrationDiagrams: Diagram[] = [
     serviceId: 'step-functions',
     title: 'Step Functions order workflow with retry and human approval',
     caption:
-      'API Gateway or an EventBridge rule starts the state machine. A Choice state sends bad orders to Fail; payment retries on errors and a Catch sends a final failure to Fail too. ' +
-      'The approval step pauses with a task token until a manager calls SendTaskSuccess. Then the order ships and SNS tells the customer. ' +
-      'Exam hint: orchestration with retries, branches and human approval -> Step Functions.',
+      'API Gateway or an EventBridge rule starts the state machine. A Choice state sends bad orders to the Fail state. The payment step retries on errors. If payment still fails, a Catch sends the order to the Fail state too. ' +
+      'The approval step pauses with a task token until a manager calls SendTaskSuccess. Then the order ships, and SNS tells the customer. ' +
+      'Exam hint: orchestration with retries, branches and human approval means Step Functions.',
     nodes: [
       I('api', 0, 150, 'Arch_Amazon-API-Gateway', 'API Gateway', 'POST /orders'),
       I('eb', 0, 300, 'Arch_Amazon-EventBridge', 'EventBridge rule', 'or event trigger'),
@@ -259,9 +259,9 @@ export const integrationDiagrams: Diagram[] = [
     serviceId: 'mq',
     title: 'Amazon MQ: active/standby brokers across 2 AZs',
     caption:
-      'An on-premises app already speaks open protocols (AMQP, MQTT, STOMP, OpenWire, WSS), so it moves to Amazon MQ without code changes. ' +
-      'One broker is active in AZ a, a standby waits in AZ b. Both use Amazon EFS as shared storage (ActiveMQ), so after failover the standby has the same messages. ' +
-      'Exam hint: migrate a broker-based app as is -> Amazon MQ; new cloud-native app -> SQS / SNS.',
+      'An on-premises app already speaks open protocols (AMQP, MQTT, STOMP, OpenWire, WSS). So the app moves to Amazon MQ without code changes. ' +
+      'One broker is active in AZ a, and a standby broker waits in AZ b. With ActiveMQ, both brokers use Amazon EFS as shared storage. So after failover, the standby broker has the same messages. ' +
+      'Exam hint: to migrate a broker-based app as is, use Amazon MQ. For a new cloud-native app, use SQS / SNS.',
     nodes: [
       G('dc', 'onprem', 0, 60, 220, 180, 'On-premises'),
       I('app', 35, 110, 'Res_Server', 'Existing app', 'AMQP / MQTT / STOMP'),
@@ -287,9 +287,9 @@ export const integrationDiagrams: Diagram[] = [
     serviceId: 'appflow',
     title: 'AppFlow: SaaS data into S3 and Redshift, no code',
     caption:
-      'AppFlow pulls data from SaaS apps such as Salesforce, Slack or SAP. A flow runs on a schedule, on an event, or on demand, and can filter, map and validate fields. ' +
-      'It lands the data in S3 (or straight into Redshift) for analytics. Data is encrypted and can go over PrivateLink. ' +
-      'Exam hint: "Salesforce data into S3 / Redshift without code" -> AppFlow.',
+      'AppFlow pulls data from SaaS apps such as Salesforce, Slack or SAP. A flow runs on a schedule, on an event, or on demand. The flow can filter, map and validate fields. ' +
+      'AppFlow lands the data in S3 (or straight into Redshift) for analytics. The data is encrypted and can go over PrivateLink. ' +
+      'Exam hint: "Salesforce data into S3 / Redshift without code" means AppFlow.',
     nodes: [
       G('saas', 'cloud', 0, 0, 210, 470, 'SaaS apps'),
       I('sf', 30, 45, APP, 'Salesforce'),
@@ -316,9 +316,9 @@ export const integrationDiagrams: Diagram[] = [
     serviceId: 'ses',
     title: 'SES: send email, handle bounces, receive email',
     caption:
-      'The app sends through the SES API or SMTP from a verified domain signed with DKIM and SPF. ' +
-      'Bounces and complaints are published to an SNS topic; a Lambda removes bad addresses to protect sender reputation. ' +
-      'SES can also receive email: a receipt rule stores it in S3 or calls Lambda.',
+      'The app sends email through the SES API or SMTP. The email comes from a verified domain, signed with DKIM and SPF. ' +
+      'SES publishes bounces and complaints to an SNS topic. A Lambda function then removes bad addresses, to protect sender reputation. ' +
+      'SES can also receive email: a receipt rule stores the email in S3 or calls Lambda.',
     nodes: [
       I('app', 0, 40, APP, 'Your app', 'SES API or SMTP'),
       I('ses', 250, 40, SES, 'Amazon SES', 'verified domain, DKIM, SPF', { w: 190 }),
@@ -346,9 +346,9 @@ export const integrationDiagrams: Diagram[] = [
     serviceId: 'amplify',
     title: 'Amplify: Git push to a hosted web app with a backend',
     caption:
-      'A git push triggers Amplify Hosting to build and deploy the frontend, served through CloudFront. ' +
+      'A git push triggers Amplify Hosting to build and deploy the frontend. CloudFront serves the frontend. ' +
       'The Amplify CLI creates the backend from services you know: Cognito for sign-in, AppSync or API Gateway for the API, DynamoDB for data, S3 for files. ' +
-      'Exam hint: full-stack web / mobile app fast, "Elastic Beanstalk for web and mobile" -> Amplify.',
+      'Exam hint: if the question says build a full-stack web / mobile app fast, or "Elastic Beanstalk for web and mobile", use Amplify.',
     nodes: [
       I('dev', 0, 40, 'Res_User', 'Developer'),
       I('git', 260, 40, 'Res_Git-Repository', 'Git repo', 'GitHub / CodeCommit'),
@@ -370,6 +370,58 @@ export const integrationDiagrams: Diagram[] = [
       E('api', 'cog', 'auth'),
       E('api', 'ddb', 'read / write'),
       E('users', 's3', 'files', { dashed: true, from: 'b', to: 't' }),
+    ],
+  },
+
+  // ---------------- Built on (behind the scenes) ----------------
+  {
+    id: 'built-eventbridge-default-bus',
+    serviceId: 'eventbridge',
+    title: 'Behind EventBridge: the default bus routes events, keeps none',
+    caption:
+      'Every account has a default event bus in each region. AWS services put their events on the default bus even if you set nothing up. CloudTrail adds API call events when you have a trail. Your apps can send their own events with PutEvents. ' +
+      'Rules match event patterns and send matching events to targets. If an event matches no rule, the event is gone, because the bus stores nothing unless you add an archive. ' +
+      'If a target fails, EventBridge retries for up to 24 hours and 185 attempts. Then EventBridge drops the event, or sends the event to a dead-letter queue if you set one. ' +
+      'Exam hint: CloudTrail records API calls. EventBridge routes those API call events to something that acts.',
+    nodes: [
+      I('ct', 0, 0, 'Arch_AWS-CloudTrail', 'CloudTrail', 'API calls (needs a trail)', { w: 190 }),
+      I('svc', 0, 170, 'Res_Amazon-EventBridge-Event', 'AWS service events', 'e.g. EC2 state change', { w: 190 }),
+      I('app', 0, 340, APP, 'Your app', 'PutEvents', { w: 190 }),
+      I('bus', 330, 170, 'Res_Amazon-EventBridge_Default-Event-Bus', 'Default event bus', 'routes only, keeps nothing', { w: 200, tone: 'good' }),
+      I('rule', 650, 170, RULE, 'Rule', 'event pattern', { w: 170 }),
+      I('tgt', 960, 170, LAMBDA, 'Target', 'Lambda, SQS, SNS, ...', { w: 170 }),
+      I('dlq', 960, 380, SQS, 'Dead-letter queue', 'if retries run out', { w: 170 }),
+      N('n', 330, 380, 300, 'No rule matches? The event is dropped. Add an archive to keep events.'),
+    ],
+    edges: [
+      E('ct', 'bus', '1. events', { from: 'r', to: 'l' }),
+      E('svc', 'bus'),
+      E('app', 'bus', undefined, { from: 'r', to: 'l' }),
+      E('bus', 'rule', '2. match'),
+      E('rule', 'tgt', '3. deliver', { tone: 'good' }),
+      E('rule', 'dlq', '4. 24 h of retries fail', { dashed: true, tone: 'bad', from: 'b', to: 'l' }),
+    ],
+  },
+  {
+    id: 'built-mq-broker',
+    serviceId: 'mq',
+    title: 'Behind Amazon MQ: a real ActiveMQ or RabbitMQ broker that AWS runs',
+    caption:
+      'Each broker is a broker instance (e.g. mq.m5.large). The instance runs the real open-source engine: Apache ActiveMQ Classic or RabbitMQ. ' +
+      'Your app talks to the broker with the engine\'s own protocols, so existing code keeps working. Messages are kept on broker storage: Amazon EFS or EBS for ActiveMQ, EBS for RabbitMQ. ' +
+      'AWS sets up, patches and upgrades the broker in the maintenance window you pick. ' +
+      'Exam hint: Amazon MQ is not serverless. You pick an instance size and pay per hour.',
+    nodes: [
+      I('app', 0, 200, APP, 'Your app', 'AMQP, MQTT, OpenWire, STOMP', { w: 200 }),
+      I('mq', 330, 0, 'Arch_Amazon-MQ', 'Amazon MQ', 'sets up, patches, upgrades', { w: 200 }),
+      I('broker', 330, 200, BROKER, 'Broker instance', 'ActiveMQ Classic or RabbitMQ', { w: 200, tone: 'good' }),
+      I('disk', 680, 200, 'Arch_Amazon-Elastic-Block-Store', 'Broker storage', 'EBS, or EFS for ActiveMQ', { w: 190 }),
+      N('n', 0, 380, 870, 'You choose the engine, version, instance size and maintenance window.'),
+    ],
+    edges: [
+      E('app', 'broker', '1. send / receive'),
+      E('broker', 'disk', '2. keep messages'),
+      E('mq', 'broker', 'maintenance window', { dashed: true, from: 'b', to: 't' }),
     ],
   },
 ];

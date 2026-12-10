@@ -12,16 +12,17 @@ export const vpc: Service = {
   notes: 'VPC',
   aliases: ['flow logs', 'traffic mirroring', 'ipv6', 'egress-only', 'subnet', 'internet gateway', 'nat gateway', 'nacl', 'route table', 'bastion', 'peering', 'endpoint', 'cidr'],
   touches: [
-    { scope: 'onprem', why: 'Joins your data center through Site-to-Site VPN or Direct Connect' },
+    { scope: 'onprem', why: 'A VPC joins your data center through Site-to-Site VPN or Direct Connect' },
   ],
-  oneLine: 'Your own private network inside one AWS region. You split it into subnets and decide what can talk to what.',
+  oneLine: 'A VPC is your own private network inside one AWS region. You split the VPC into subnets and decide what can talk to what.',
   where:
-    'A VPC belongs to one region and spans all its AZs. Each subnet sits in exactly one AZ. ' +
-    'A subnet is "public" only when its route table sends 0.0.0.0/0 to an internet gateway.',
+    'A VPC belongs to one region and spans all AZs in that region. Each subnet sits in exactly one AZ. ' +
+    'A subnet is "public" only when the subnet route table sends 0.0.0.0/0 (all internet traffic) to an internet gateway.',
   builtOn: {
     text:
-      'A public NAT gateway is a managed box in one public subnet. It gets a network card (ENI) and an Elastic IP, and sends traffic to the internet gateway. ' +
-      'An interface endpoint is also just an ENI with a private IP. A gateway endpoint is only a route table line to the S3 or DynamoDB prefix list.',
+      'A public NAT gateway is a managed box in one public subnet. The NAT gateway gets a network card (ENI) and an Elastic IP, and sends traffic to the internet gateway. ' +
+      'An interface endpoint is also just an ENI with a private IP. ' +
+      'A gateway endpoint is only a line in the route table. That line has the S3 or DynamoDB prefix list (the service IP ranges) as its destination.',
     parts: [
       { name: 'Network card (ENI)' },
       { name: 'Elastic IP' },
@@ -29,16 +30,16 @@ export const vpc: Service = {
       { name: 'Route table + prefix list' },
       { name: 'PrivateLink', serviceId: 'privatelink' },
     ],
-    diagrams: ['vpc-public-private', 'built-vpc-endpoints'],
+    diagrams: ['built-vpc-nat-gateway', 'built-vpc-endpoints'],
   },
   variants: [
     {
       title: 'Parts inside a VPC',
       rows: [
-        { name: 'Subnet', pick: 'A slice of the VPC IP range in one AZ', note: '5 IPs reserved per subnet. Public = small (load balancers), private = big (the rest)' },
-        { name: 'Route table', pick: 'Decides where traffic leaves the subnet', note: 'Default route: VPC range -> local. Add 0.0.0.0/0 -> IGW to make it public' },
-        { name: 'Internet gateway', short: 'IGW', pick: 'Let the VPC reach the internet (both ways)', note: 'One per VPC. Managed and highly available. Needs a route table entry too' },
-        { name: 'NAT gateway', short: 'NAT GW', pick: 'Private subnets reach out to the internet, nothing can reach in', note: 'Sits in a public subnet in one AZ, uses an Elastic IP, needs an IGW. Make one per AZ for HA' },
+        { name: 'Subnet', pick: 'A slice of the VPC IP range in one AZ', note: '5 IPs reserved per subnet. Make public subnets small (load balancers) and private subnets big (everything else)' },
+        { name: 'Route table', pick: 'Decides where traffic leaves the subnet', note: 'Default route sends the VPC range to local. To make the subnet public, add a route that sends 0.0.0.0/0 to the IGW' },
+        { name: 'Internet gateway', short: 'IGW', pick: 'Let the VPC reach the internet (both ways)', note: 'One IGW per VPC. Managed and highly available. The IGW also needs a route table entry' },
+        { name: 'NAT gateway', short: 'NAT GW', pick: 'Private subnets reach out to the internet, nothing can reach in', note: 'Sits in a public subnet in one AZ, uses an Elastic IP, needs an IGW. For HA, make one NAT gateway per AZ' },
         { name: 'Regional NAT gateway', pick: 'One NAT for the whole VPC, no public subnet needed', note: 'Newer. Attached at VPC level, spans all AZs on its own' },
         { name: 'NAT instance', pick: 'Exam history only, or need port forwarding / bastion on the NAT box', note: 'An EC2 instance doing NAT (AMI name amzn-ami-vpc-nat). Turn off source/destination check. You handle HA. Takes security groups, can do port forwarding, can double as a bastion' },
         { name: 'Egress-only internet gateway', pick: 'Outbound-only for IPv6', note: 'The IPv6 version of a NAT gateway' },
@@ -48,14 +49,14 @@ export const vpc: Service = {
     {
       title: 'Firewalls: security group vs NACL',
       rows: [
-        { name: 'Security group', short: 'SG', pick: 'Normal choice: protect each instance / ENI', note: 'Allow rules only. Stateful (reply auto-allowed). All rules checked. Can point at another SG' },
-        { name: 'Network ACL', short: 'NACL', pick: 'Block a specific IP for a whole subnet', note: 'Allow and deny. Stateless (reply needs its own rule, mind ephemeral ports). Lowest rule number wins' },
+        { name: 'Security group', short: 'SG', pick: 'Normal choice: protect each instance / ENI', note: 'Allow rules only. Stateful (the reply is allowed automatically). All rules are checked. A rule can point at another SG' },
+        { name: 'Network ACL', short: 'NACL', pick: 'Block a specific IP for a whole subnet', note: 'Allow and deny. Stateless (the reply needs its own rule, so allow the ephemeral ports). Lowest rule number wins' },
       ],
     },
     {
       title: 'Ways to connect a VPC',
       rows: [
-        { name: 'VPC peering', pick: 'Two VPCs talk privately', note: 'Not transitive (A-B, B-C does not give A-C). IP ranges must not overlap. Update both route tables' },
+        { name: 'VPC peering', pick: 'Two VPCs talk privately', note: 'Not transitive (A-B plus B-C does not give A-C). IP ranges must not overlap. Update both route tables' },
         { name: 'Gateway endpoint', pick: 'Private access to S3 or DynamoDB', note: 'Free. Just a route table entry. Only S3 and DynamoDB' },
         { name: 'Interface endpoint (PrivateLink)', pick: 'Private access to any other AWS service, or from on-premises', note: 'An ENI with a private IP in your subnet. Paid per hour + per GB' },
         { name: 'Site-to-Site VPN', pick: 'Quick encrypted link to your data center', note: 'IPsec over the internet. Virtual private gateway (AWS side) + customer gateway (your side)' },
@@ -67,10 +68,10 @@ export const vpc: Service = {
     {
       title: 'Monitoring and IPv6',
       rows: [
-        { name: 'VPC Flow Logs', pick: 'See which IP traffic was accepted or rejected', note: 'At VPC, subnet or ENI level. Metadata only, no payload. To S3, CloudWatch Logs or Data Firehose. Query with Athena (S3) or Logs Insights' },
-        { name: 'Traffic Mirroring', pick: 'Copy real packets to security appliances, without touching the instance', note: 'Source ENI -> target ENI or NLB. Same VPC, or peered VPCs. Optional filter' },
+        { name: 'VPC Flow Logs', pick: 'See which IP traffic was accepted or rejected', note: 'At VPC, subnet or ENI level. Metadata only, no payload. Send to S3, CloudWatch Logs or Data Firehose. Query with Athena (S3) or Logs Insights' },
+        { name: 'Traffic Mirroring', pick: 'Copy real packets to security appliances, without touching the instance', note: 'Copies from a source ENI to a target ENI or NLB. Works in the same VPC or in peered VPCs. Optional filter' },
         { name: 'IPv6 (dual-stack)', pick: 'Give instances public IPv6 addresses too', note: 'Every IPv6 address is public. IPv4 cannot be turned off. Add an IPv6 range to the VPC and subnets' },
-        { name: 'Egress-only internet gateway', pick: 'IPv6 outbound only (private subnets)', note: 'IPv6 version of NAT. Route ::/0 -> egress-only gateway. Free' },
+        { name: 'Egress-only internet gateway', pick: 'IPv6 outbound only (private subnets)', note: 'IPv6 version of NAT. Route ::/0 (all IPv6 traffic) to the egress-only gateway. Free' },
       ],
     },
     {
@@ -85,11 +86,11 @@ export const vpc: Service = {
     },
   ],
   lookAlikes: [
-    { name: 'Security group vs NACL', diff: 'SG = instance, allow only, stateful. NACL = subnet, allow + deny, stateless.' },
-    { name: 'NAT gateway vs NAT instance', diff: 'NAT gateway = managed, scales, HA in its AZ, but no security groups, no port forwarding, no bastion. NAT instance = EC2 you run; can do all three.' },
-    { name: 'NAT gateway vs internet gateway', diff: 'IGW = both ways, for public subnets. NAT = outbound only, for private subnets (and it needs the IGW).' },
-    { name: 'Gateway vs interface endpoint', diff: 'Gateway = free route entry, S3/DynamoDB only. Interface = paid ENI, almost any service, reachable from on-premises.' },
-    { name: 'VPC peering vs Transit Gateway', serviceId: 'transit-gateway', diff: 'Peering = one-to-one, not transitive. TGW = hub for thousands of VPCs, transitive.' },
+    { name: 'Security group vs NACL', diff: 'A SG works on an instance, has allow rules only, and is stateful. A NACL works on a subnet, has allow + deny rules, and is stateless.' },
+    { name: 'NAT gateway vs NAT instance', diff: 'A NAT gateway is managed, scales, and is HA in its AZ, but has no security groups, no port forwarding and no bastion. A NAT instance is an EC2 you run, and a NAT instance can do all three.' },
+    { name: 'NAT gateway vs internet gateway', diff: 'An IGW works both ways, for public subnets. A NAT gateway is outbound only, for private subnets (and the NAT gateway needs the IGW).' },
+    { name: 'Gateway vs interface endpoint', diff: 'A gateway endpoint is a free route entry, for S3/DynamoDB only. An interface endpoint is a paid ENI for almost any service, and is reachable from on-premises.' },
+    { name: 'VPC peering vs Transit Gateway', serviceId: 'transit-gateway', diff: 'Peering is one-to-one and not transitive. A TGW is a transitive hub for thousands of VPCs.' },
   ],
   numbers: [
     { label: 'VPCs per region', value: '5 (soft limit)' },
@@ -102,19 +103,19 @@ export const vpc: Service = {
     { label: 'Ephemeral ports', value: 'Linux 32,768-60,999; Windows 49,152-65,535' },
   ],
   tips: [
-    'Public subnet = IGW attached + route 0.0.0.0/0 -> IGW. Both needed.',
-    'Need 29 IPs? /27 gives 32 - 5 = 27, too few. Pick /26.',
-    'NAT gateway: one per AZ for high availability; it needs an IGW.',
-    'Private access to S3/DynamoDB = gateway endpoint (free).',
-    'Block one IP address = NACL. Security groups cannot deny.',
+    'A subnet is public only with both an attached IGW and a route that sends 0.0.0.0/0 to the IGW.',
+    'If the question needs 29 IPs, pick /26 (because /27 gives 32 - 5 = 27 IPs, too few).',
+    'If the question says NAT gateway high availability, pick one NAT gateway per AZ. Each NAT gateway needs an IGW.',
+    'If the question says private access to S3 or DynamoDB, pick a gateway endpoint (free).',
+    'If the question says block one IP address, pick a NACL (because security groups cannot deny).',
     'Plan IP ranges that never overlap, so you can peer or VPN later.',
-    'Flow Logs: inbound ACCEPT but outbound REJECT = the NACL (security groups would allow the reply).',
-    'Cannot launch in an IPv6 VPC? The subnet ran out of IPv4 addresses. Add an IPv4 range.',
-    'IPv4 outbound only = NAT gateway. IPv6 outbound only = egress-only internet gateway.',
-    'Inspect copies of traffic without disturbing the instance = Traffic Mirroring.',
-    'Security groups, port forwarding or bastion on the NAT = NAT instance. NAT gateway can do none of these.',
-    'Lambda attached to a VPC follows VPC routes. To reach the internet it needs a private subnet with a route to a NAT gateway (in a public subnet).',
-    'Share one VPC with other accounts in your Organization = VPC sharing (share subnets with RAM).',
+    'If Flow Logs show inbound ACCEPT but outbound REJECT, the cause is the NACL (because security groups would allow the reply).',
+    'If you cannot launch an instance in an IPv6 VPC, the subnet ran out of IPv4 addresses. Add an IPv4 range.',
+    'If the question says IPv4 outbound only, pick a NAT gateway. If the question says IPv6 outbound only, pick an egress-only internet gateway.',
+    'If the question says inspect copies of traffic without disturbing the instance, pick Traffic Mirroring.',
+    'If the question needs security groups, port forwarding or a bastion on the NAT, pick a NAT instance. A NAT gateway can do none of these.',
+    'When Lambda is attached to a VPC, Lambda follows the VPC routes. To reach the internet, the function needs a private subnet with a route to a NAT gateway (in a public subnet).',
+    'If the question says share one VPC with other accounts in your Organization, pick VPC sharing (share subnets with RAM).',
   ],
   diagrams: ['vpc-public-private', 'vpc-bastion', 'vpc-gateway-endpoint'],
   links: [

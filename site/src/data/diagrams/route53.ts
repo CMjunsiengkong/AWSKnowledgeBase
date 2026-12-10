@@ -10,9 +10,9 @@ export const route53Diagrams: Diagram[] = [
     serviceId: 'route53',
     title: 'Failover routing: active-passive across regions',
     caption:
-      'Route 53 answers with the primary record while its health check passes. When the primary fails, it answers with the secondary instead. ' +
+      'Route 53 answers with the primary record while the primary\'s health check passes. When the primary fails, Route 53 answers with the secondary record instead. ' +
       'There is exactly one primary and one secondary, and the primary must have a health check. ' +
-      'Clients keep the old answer until its TTL runs out, so keep the TTL low.',
+      'Clients keep the old answer until the answer\'s TTL (cache time) runs out, so keep the TTL low.',
     nodes: [
       I('users', 0, 200, 'Res_Users', 'Users'),
       I('r53', 270, 200, R53, 'Route 53', 'failover policy'),
@@ -35,9 +35,9 @@ export const route53Diagrams: Diagram[] = [
     serviceId: 'route53',
     title: 'Latency routing: send users to the fastest region',
     caption:
-      'Each record is tagged with its region. Route 53 answers with the region that has the lowest measured delay for that user, then the user connects there directly. ' +
-      'Latency is not distance: a German user could be sent to the US if that is faster. ' +
-      'If the rule must be "where the user is" (law, language), use geolocation instead.',
+      'Each record is tagged with its region. Route 53 answers with the region that has the lowest measured delay for that user. Then the user connects to that region directly. ' +
+      'Latency is not distance: a German user could be sent to the US if the US is faster for that user. ' +
+      'If the rule must be "where the user is" (law, language), use geolocation routing instead.',
     nodes: [
       I('ua', 0, 40, 'Res_Users', 'Users in Malaysia'),
       I('ue', 0, 330, 'Res_Users', 'Users in Germany'),
@@ -61,9 +61,9 @@ export const route53Diagrams: Diagram[] = [
     serviceId: 'route53',
     title: 'Hybrid DNS: Resolver inbound + outbound endpoints',
     caption:
-      'Inbound endpoint: your data center\'s DNS server forwards AWS names (app.aws.internal) to it. ' +
-      'Outbound endpoint, with a forwarding rule: the Route 53 Resolver sends on-premises names (web.onprem.private) to your DNS server. ' +
-      'Both endpoints are ENIs in your VPC, and both need a VPN or Direct Connect link.',
+      'Inbound endpoint: your data center\'s DNS server forwards questions about AWS names (app.aws.internal) to the inbound endpoint. ' +
+      'Outbound endpoint: with a forwarding rule, the Route 53 Resolver sends questions about on-premises names (web.onprem.private) to your DNS server. ' +
+      'Both endpoints are ENIs (network cards) in your VPC. Both endpoints need a VPN or Direct Connect link.',
     nodes: [
       G('vpc', 'vpc', 0, 0, 520, 470, 'VPC (AWS)'),
       I('ec2', 40, 210, 'Res_Amazon-EC2_Instance', 'EC2', 'asks web.onprem.private'),

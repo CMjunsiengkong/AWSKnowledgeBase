@@ -1,7 +1,7 @@
 import type { Service } from '../../types';
 
 const ML_WHERE =
-  'Regional, managed API. You call it in one region. It does not sit in your VPC, and you run no servers.';
+  'A regional, managed API. You call the API in one region. The service does not sit in your VPC, and you run no servers.';
 
 export const mlServices: Service[] = [
   {
@@ -32,13 +32,13 @@ export const mlServices: Service[] = [
       },
     ],
     lookAlikes: [
-      { name: 'Amazon Bedrock', serviceId: 'bedrock', diff: 'Bedrock = call ready-made foundation models by API. SageMaker AI = build and train your own model.' },
+      { name: 'Amazon Bedrock', serviceId: 'bedrock', diff: 'Bedrock: call ready-made foundation models by API. SageMaker AI: build and train your own model.' },
       { name: 'Single-purpose AI services', serviceId: 'rekognition', diff: 'Rekognition, Comprehend, Textract etc. are ready to use, no ML skills. SageMaker AI needs a data scientist.' },
     ],
     tips: [
-      'Custom model, data scientists, build/train/deploy -> SageMaker AI.',
-      'A ready job like faces, speech, text or translation -> the single-purpose service, not SageMaker.',
-      'Use generative AI models without training -> Bedrock, not SageMaker.',
+      'If the question says custom model, data scientists, or build/train/deploy, pick SageMaker AI.',
+      'If the question says a ready job like faces, speech, text or translation, pick the single-purpose service, not SageMaker.',
+      'If the question says use generative AI models without training, pick Bedrock, not SageMaker.',
     ],
     diagrams: ['sagemaker-lifecycle'],
     links: [
@@ -62,23 +62,23 @@ export const mlServices: Service[] = [
         title: 'Features',
         rows: [
           { name: 'Labels', pick: 'What is in the picture: objects, scenes' },
-          { name: 'Content moderation', pick: 'Flag unsafe or offensive images before posting', note: 'Set a minimum confidence threshold: lower = more flags. Send flagged items to people with Amazon Augmented AI (A2I)' },
+          { name: 'Content moderation', pick: 'Flag unsafe or offensive images before posting', note: 'Set a minimum confidence threshold. A lower threshold means more flags. Send flagged items to human reviewers with Amazon Augmented AI (A2I)' },
           { name: 'Face detection and analysis', pick: 'Find faces; guess age range, gender, emotion' },
           { name: 'Face search and verification', pick: 'Match a face against your own collection of known faces' },
           { name: 'Celebrity recognition', pick: 'Name famous people in media' },
-          { name: 'Text detection', pick: 'Short text in a photo or video, e.g. a street sign', note: 'Scanned forms and documents -> Textract' },
+          { name: 'Text detection', pick: 'Short text in a photo or video, e.g. a street sign', note: 'For scanned forms and documents, use Textract' },
           { name: 'Pathing', pick: 'Track people moving in a video, e.g. players in sport' },
         ],
       },
     ],
     lookAlikes: [
       { name: 'Amazon Textract', serviceId: 'textract', diff: 'Textract reads documents: forms, tables, handwriting. Rekognition looks at photos and video.' },
-      { name: 'Amazon SageMaker AI', serviceId: 'sagemaker', diff: 'Build your own vision model there. Rekognition is ready to use.' },
+      { name: 'Amazon SageMaker AI', serviceId: 'sagemaker', diff: 'In SageMaker AI, you build your own vision model. Rekognition is ready to use.' },
     ],
     tips: [
-      'Images or video, faces, celebrities, labels -> Rekognition.',
-      'Moderate user uploads -> Rekognition content moderation + confidence threshold.',
-      'Human review of low-confidence results -> Amazon Augmented AI (A2I).',
+      'If the question says images or video, faces, celebrities or labels, pick Rekognition.',
+      'If the question says moderate user uploads, pick Rekognition content moderation with a confidence threshold.',
+      'If the question says human review of low-confidence results, pick Amazon Augmented AI (A2I).',
     ],
     diagrams: ['rekognition-moderation'],
     links: [
@@ -95,27 +95,27 @@ export const mlServices: Service[] = [
     home: 'region',
     status: 'full',
     notes: 'Machine Learning Services',
-    oneLine: 'Speech -> text. Turns audio into a written transcript.',
+    oneLine: 'Turns speech into text: audio becomes a written transcript.',
     where: ML_WHERE,
     variants: [
       {
         title: 'Features',
         rows: [
           { name: 'Automatic speech recognition', short: 'ASR', pick: 'The core: audio to text with deep learning' },
-          { name: 'PII redaction', pick: 'Hide personal data (name, age, social security number) in the transcript', note: 'PII = personally identifiable information' },
+          { name: 'PII redaction', pick: 'Hide personal data (name, age, social security number) in the transcript', note: 'PII means personally identifiable information' },
           { name: 'Automatic language identification', pick: 'Audio with several or unknown languages' },
         ],
       },
     ],
     lookAlikes: [
-      { name: 'Amazon Polly', serviceId: 'polly', diff: 'The opposite: text -> speech.' },
+      { name: 'Amazon Polly', serviceId: 'polly', diff: 'Polly does the opposite: text to speech.' },
       { name: 'Amazon Lex', serviceId: 'lex', diff: 'Lex also hears speech, but then understands the intent and replies as a bot. Transcribe only writes down what was said.' },
       { name: 'Amazon Translate', serviceId: 'translate', diff: 'Translate changes text language. Transcribe does not translate.' },
     ],
     tips: [
-      'Subtitles, closed captions, call transcripts -> Transcribe.',
-      'Remove personal data from call recordings -> Transcribe PII redaction.',
-      'Voice notes -> Transcribe -> Comprehend (Medical) to analyse the text.',
+      'If the question says subtitles, closed captions or call transcripts, pick Transcribe.',
+      'If the question says remove personal data from call recordings, pick Transcribe PII redaction.',
+      'If the question says analyse voice notes, pick Transcribe first, then Comprehend (Medical) to analyse the text.',
     ],
     diagrams: ['transcribe-call-analytics'],
     links: [
@@ -133,25 +133,25 @@ export const mlServices: Service[] = [
     home: 'region',
     status: 'full',
     notes: 'Machine Learning Services',
-    oneLine: 'Text -> speech. Reads text aloud in a lifelike voice.',
+    oneLine: 'Turns text into speech. Polly reads text aloud in a lifelike voice.',
     where: ML_WHERE,
     variants: [
       {
         title: 'Control how it speaks',
         rows: [
-          { name: 'Pronunciation lexicon', pick: 'Fix how a word or acronym is said, e.g. "AWS" -> "Amazon Web Services"', note: 'Upload it, then use it with the SynthesizeSpeech call' },
+          { name: 'Pronunciation lexicon', pick: 'Fix how a word or acronym is said, e.g. say "AWS" as "Amazon Web Services"', note: 'Upload the lexicon, then use the lexicon in the SynthesizeSpeech call' },
           { name: 'SSML', pick: 'More control: emphasis, phonetic sounds, pauses, breathing, whispering, newscaster style', note: 'Speech Synthesis Markup Language: tags inside your text' },
         ],
       },
     ],
     lookAlikes: [
-      { name: 'Amazon Transcribe', serviceId: 'transcribe', diff: 'The opposite: speech -> text.' },
-      { name: 'Amazon Lex', serviceId: 'lex', diff: 'Lex is a whole chatbot (understands and replies). Polly only gives it a voice.' },
+      { name: 'Amazon Transcribe', serviceId: 'transcribe', diff: 'Transcribe does the opposite: speech to text.' },
+      { name: 'Amazon Lex', serviceId: 'lex', diff: 'Lex is a whole chatbot (understands and replies). Polly only gives the bot a voice.' },
     ],
     tips: [
-      'Text read aloud -> Polly.',
-      'Acronyms or stylized words said wrong -> lexicon.',
-      'Whisper, pause, emphasis, phonetic control -> SSML.',
+      'If the question says read text aloud, pick Polly.',
+      'If the question says acronyms or stylized words are said wrong, pick a pronunciation lexicon.',
+      'If the question says whisper, pause, emphasis or phonetic control, pick SSML.',
     ],
     links: [
       { to: 's3', kind: 'stores', label: 'audio files' },
@@ -169,12 +169,12 @@ export const mlServices: Service[] = [
     oneLine: 'Translates text from one language to another, at large volume.',
     where: ML_WHERE,
     lookAlikes: [
-      { name: 'Amazon Transcribe', serviceId: 'transcribe', diff: 'Transcribe: speech -> text in the same language. Translate: text -> text in another language.' },
+      { name: 'Amazon Transcribe', serviceId: 'transcribe', diff: 'Transcribe: speech to text in the same language. Translate: text to text in another language.' },
       { name: 'Amazon Comprehend', serviceId: 'comprehend', diff: 'Comprehend detects the language and meaning. It does not translate.' },
     ],
     tips: [
-      'Localize a website or app for other countries -> Translate.',
-      'Spoken audio in another language -> Transcribe, then Translate (then Polly to speak it).',
+      'If the question says localize a website or app for other countries, pick Translate.',
+      'If the question says spoken audio in another language, pick Transcribe, then Translate (then Polly to speak the result).',
     ],
     links: [
       { to: 's3', kind: 'uses', label: 'batch documents' },
@@ -191,7 +191,7 @@ export const mlServices: Service[] = [
     status: 'full',
     notes: 'Machine Learning Services',
     oneLine:
-      'Build chatbots and voice bots. Same tech as Alexa: hears speech and understands what the user wants (intent).',
+      'Build chatbots and voice bots. Lex uses the same tech as Alexa: Lex hears speech and understands what the user wants (the intent).',
     where: ML_WHERE,
     variants: [
       {
@@ -204,12 +204,12 @@ export const mlServices: Service[] = [
     ],
     lookAlikes: [
       { name: 'Amazon Connect', serviceId: 'connect', diff: 'Connect is the phone contact center. Lex is the bot that talks inside it.' },
-      { name: 'Amazon Transcribe', serviceId: 'transcribe', diff: 'Transcribe only writes speech as text. Lex understands it and acts.' },
+      { name: 'Amazon Transcribe', serviceId: 'transcribe', diff: 'Transcribe only writes speech as text. Lex understands the speech and acts.' },
       { name: 'Amazon Comprehend', serviceId: 'comprehend', diff: 'Comprehend analyses existing text (sentiment, topics). Lex holds a conversation.' },
     ],
     tips: [
-      'Chatbot, conversational bot, call center bot, "like Alexa" -> Lex.',
-      'Bot must do the work (update a CRM, book) -> Lex calls a Lambda function.',
+      'If the question says chatbot, conversational bot, call center bot or "like Alexa", pick Lex.',
+      'If the bot must do the work (update a CRM, book), Lex calls a Lambda function.',
     ],
     links: [
       { to: 'lambda', kind: 'uses', label: 'fulfil intent' },
@@ -225,7 +225,7 @@ export const mlServices: Service[] = [
     status: 'full',
     notes: 'Machine Learning Services',
     oneLine:
-      'Cloud contact center. Takes phone calls, routes them with contact flows, links to your CRM and AWS services.',
+      'A cloud contact center. Connect takes phone calls, routes the calls with contact flows, and links to your CRM and AWS services.',
     where: 'Regional. You create a Connect instance in one region and claim phone numbers for it.',
     lookAlikes: [
       { name: 'Amazon Lex', serviceId: 'lex', diff: 'Lex is the bot. Connect is the call center that the bot works in.' },
@@ -234,8 +234,8 @@ export const mlServices: Service[] = [
       { label: 'Upfront payment', value: 'none, pay as you go' },
     ],
     tips: [
-      'Contact center, call center, receive calls -> Connect.',
-      'Typical flow: call Connect number -> Lex gets intent -> Lambda -> update CRM.',
+      'If the question says contact center, call center or receive calls, pick Connect.',
+      'Typical flow: a caller dials the Connect number, Lex gets the intent, then Lambda updates the CRM.',
       'The "80% cheaper" claim in the course is the instructor\'s; no AWS source found.',
     ],
     diagrams: ['connect-contact-center'],
@@ -254,7 +254,7 @@ export const mlServices: Service[] = [
     status: 'full',
     notes: 'Machine Learning Services',
     oneLine:
-      'Natural language processing (NLP): finds meaning in text. Sentiment, key phrases, people, places, topics, language.',
+      'Natural language processing (NLP): Comprehend finds meaning in text. Comprehend detects sentiment, key phrases, people, places, topics and language.',
     where: ML_WHERE + ' Fully serverless.',
     variants: [
       {
@@ -262,21 +262,21 @@ export const mlServices: Service[] = [
         rows: [
           { name: 'Comprehend', pick: 'Any text: emails, reviews, articles', note: 'Language, key phrases, entities, sentiment, parts of speech, group documents by topic' },
           { name: 'Comprehend Medical', pick: 'Clinical text: doctor notes, discharge summaries, test results', note: 'Finds protected health information (PHI) with the DetectPHI API' },
-          { name: 'Custom entity recognition', pick: 'Find your own kinds of things in text, e.g. ingredients or part numbers', note: 'Train with your examples. No ML skills needed' },
+          { name: 'Custom entity recognition', pick: 'Find your own kinds of things in text, e.g. ingredients or part numbers', note: 'Train Comprehend with your own examples. No ML skills needed' },
         ],
       },
     ],
     lookAlikes: [
       { name: 'Amazon Textract', serviceId: 'textract', diff: 'Textract pulls text out of scanned files. Comprehend understands text you already have.' },
-      { name: 'Amazon Kendra', serviceId: 'kendra', diff: 'Kendra is a search engine over documents. Comprehend analyses text, no search box.' },
+      { name: 'Amazon Kendra', serviceId: 'kendra', diff: 'Kendra is a search engine over documents. Comprehend analyses text and has no search box.' },
       { name: 'Amazon Translate', serviceId: 'translate', diff: 'Translate changes the language. Comprehend only detects it.' },
     ],
     tips: [
-      'Any NLP, sentiment, "positive or negative" emails -> Comprehend.',
-      'Health records, PHI in clinical text -> Comprehend Medical.',
-      'Patient voice notes -> Transcribe first, then Comprehend Medical.',
-      'Spot your own domain terms (ingredients, product codes) in text, no ML skills -> Comprehend custom entity recognition.',
-      'Input: files in S3, or real-time via Amazon Data Firehose (was Kinesis Data Firehose).',
+      'If the question says NLP, sentiment, or "positive or negative" emails, pick Comprehend.',
+      'If the question says health records or PHI in clinical text, pick Comprehend Medical.',
+      'If the question says patient voice notes, pick Transcribe first, then Comprehend Medical.',
+      'If the question says spot your own domain terms (ingredients, product codes) in text with no ML skills, pick Comprehend custom entity recognition.',
+      'Comprehend input: files in S3, or real-time text via Amazon Data Firehose (was Kinesis Data Firehose).',
     ],
     links: [
       { to: 's3', kind: 'uses', label: 'documents in' },
@@ -300,18 +300,18 @@ export const mlServices: Service[] = [
         title: 'Features',
         rows: [
           { name: 'Knowledge index', pick: 'One index over many sources', note: 'Text, PDF, HTML, PowerPoint, Word, FAQs' },
-          { name: 'Natural language search', pick: '"Where is the IT support desk?" -> "1st floor"' },
+          { name: 'Natural language search', pick: 'Ask "Where is the IT support desk?" and get "1st floor"' },
           { name: 'Incremental learning', pick: 'Results improve from user feedback', note: 'Tune by importance, freshness, custom filters' },
         ],
       },
     ],
     lookAlikes: [
       { name: 'Amazon OpenSearch Service', serviceId: 'opensearch', diff: 'OpenSearch is a search and log-analytics cluster you size. Kendra is ready-made ML document search that returns answers.' },
-      { name: 'Amazon Comprehend', serviceId: 'comprehend', diff: 'Comprehend analyses text. Kendra lets people search it.' },
+      { name: 'Amazon Comprehend', serviceId: 'comprehend', diff: 'Comprehend analyses text. Kendra lets people search the text.' },
       { name: 'Amazon Textract', serviceId: 'textract', diff: 'Textract extracts text from scans. Kendra searches documents.' },
     ],
     tips: [
-      'Document search service, answers from inside documents -> Kendra.',
+      'If the question says a document search service, or answers from inside documents, pick Kendra.',
     ],
     diagrams: ['kendra-doc-search'],
     links: [
@@ -328,14 +328,14 @@ export const mlServices: Service[] = [
     status: 'full',
     notes: 'Machine Learning Services',
     oneLine:
-      'Real-time personalized recommendations, same tech as Amazon.com. Product recommendations, re-ranking, targeted marketing.',
-    where: ML_WHERE + ' Data comes from S3 and/or its real-time API.',
+      'Real-time personalized recommendations, using the same tech as Amazon.com. Use Personalize for product recommendations, re-ranking and targeted marketing.',
+    where: ML_WHERE + ' Data comes from S3 and/or the Personalize real-time API.',
     lookAlikes: [
-      { name: 'Amazon SageMaker AI', serviceId: 'sagemaker', diff: 'You could build a recommender there yourself, in months. Personalize is ready in days, no ML skills.' },
+      { name: 'Amazon SageMaker AI', serviceId: 'sagemaker', diff: 'You could build a recommender yourself in SageMaker AI, but that takes months. Personalize is ready in days, with no ML skills.' },
     ],
     tips: [
-      'Personalized recommendations, "customers who bought..." -> Personalize.',
-      'Takes days, not months. No need to build, train, deploy your own model.',
+      'If the question says personalized recommendations or "customers who bought...", pick Personalize.',
+      'Personalize takes days, not months, because you do not need to build, train and deploy your own model.',
     ],
     links: [
       { to: 's3', kind: 'uses', label: 'training data' },
@@ -358,8 +358,8 @@ export const mlServices: Service[] = [
       { name: 'Amazon Transcribe', serviceId: 'transcribe', diff: 'Transcribe gets text from audio. Textract gets text from documents.' },
     ],
     tips: [
-      'Invoices, tax forms, IDs, passports, insurance claims, "extract fields from scans" -> Textract.',
-      'Read a driver licence (date of birth, ID number) -> Textract.',
+      'If the question says invoices, tax forms, IDs, passports, insurance claims or "extract fields from scans", pick Textract.',
+      'If the question says read a driver licence (date of birth, ID number), pick Textract.',
     ],
     diagrams: ['textract-forms'],
     links: [
@@ -379,27 +379,27 @@ export const mlServices: Service[] = [
       'Use ready-made generative AI foundation models (from Amazon and other companies) through one API. No servers, no training needed.',
     where:
       'Regional, serverless. Which models you can use depends on the region. ' +
-      'You can reach it privately from a VPC with an interface VPC endpoint (PrivateLink).',
+      'You can reach Bedrock privately from a VPC with an interface VPC endpoint (PrivateLink).',
     variants: [
       {
         title: 'Main parts',
         rows: [
           { name: 'Model inference', pick: 'Send a prompt, get text or an image back' },
-          { name: 'Knowledge Bases', pick: 'Answer from your own documents (retrieval-augmented generation, RAG)', note: 'Documents often in S3' },
-          { name: 'Agents', pick: 'Model plans steps and calls your APIs to finish a task' },
+          { name: 'Knowledge Bases', pick: 'Answer from your own documents (retrieval-augmented generation, RAG)', note: 'The documents often sit in S3' },
+          { name: 'Agents', pick: 'The model plans steps and calls your APIs to finish a task' },
           { name: 'Guardrails', pick: 'Block unwanted topics and harmful content, filter personal data' },
           { name: 'Model customization', pick: 'Fine-tune a model with your own data' },
         ],
       },
     ],
     lookAlikes: [
-      { name: 'Amazon SageMaker AI', serviceId: 'sagemaker', diff: 'SageMaker AI = build, train, host your own model on instances you pick. Bedrock = call existing foundation models by API, serverless.' },
+      { name: 'Amazon SageMaker AI', serviceId: 'sagemaker', diff: 'SageMaker AI: build, train and host your own model on instances you pick. Bedrock: call existing foundation models by API, serverless.' },
       { name: 'Single-purpose AI services', serviceId: 'comprehend', diff: 'Comprehend, Translate, Textract etc. do one fixed job. Bedrock models are general and driven by your prompt.' },
     ],
     tips: [
-      'Generative AI, foundation models, large language model (LLM) by API, no infrastructure -> Bedrock.',
-      'Chat over company documents with generative AI -> Bedrock Knowledge Bases.',
-      'Your data is not used to train the shared base models.',
+      'If the question says generative AI, foundation models, or a large language model (LLM) by API with no infrastructure, pick Bedrock.',
+      'If the question says chat over company documents with generative AI, pick Bedrock Knowledge Bases.',
+      'Bedrock does not use your data to train the shared base models.',
     ],
     diagrams: ['bedrock-rag'],
     links: [
