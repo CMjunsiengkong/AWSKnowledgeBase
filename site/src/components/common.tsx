@@ -1,4 +1,5 @@
-import { Handle, Position } from '@xyflow/react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { Handle, Position, type Edge } from '@xyflow/react';
 import { ICONS } from '../icons.generated';
 import type { Side } from '../types';
 
@@ -35,4 +36,33 @@ export function pickSides(a: Rect, b: Rect): [Side, Side] {
   const vGap = dy > 0 ? b.y - (a.y + a.h) : a.y - (b.y + b.h);
   if (hGap >= vGap) return dx > 0 ? ['r', 'l'] : ['l', 'r'];
   return dy > 0 ? ['b', 't'] : ['t', 'b'];
+}
+
+/** Pan with the left or the right mouse button. */
+export const PAN_BUTTONS = [0, 2];
+
+/** Stops the browser menu so a right-button drag can pan the canvas. */
+export const noContextMenu = (e: MouseEvent) => e.preventDefault();
+
+/**
+ * Hovering a line for half a second greys out every other line.
+ * Returns the edge mouse handlers and a function that adds the "dimmed" class to edges.
+ */
+export function useEdgeFocus(delay = 500) {
+  const [focused, setFocused] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const onEdgeMouseEnter = useCallback((_: MouseEvent, e: Edge) => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setFocused(e.id), delay);
+  }, [delay]);
+  const onEdgeMouseLeave = useCallback(() => {
+    clearTimeout(timer.current);
+    setFocused(null);
+  }, []);
+  const mark = useCallback(
+    (edges: Edge[]) => (focused ? edges.map((e) => (e.id === focused ? e : { ...e, className: 'dimmed' })) : edges),
+    [focused],
+  );
+  return { onEdgeMouseEnter, onEdgeMouseLeave, mark, reset: onEdgeMouseLeave };
 }

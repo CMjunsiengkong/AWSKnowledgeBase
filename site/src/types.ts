@@ -89,7 +89,7 @@ export interface Service {
   home: ScopeId;
   touches?: Touch[];
   status: Status;
-  /** Your note file in "SAA-C03 Notes - By Service", without ".md". Opens in Obsidian. */
+  /** Title of your note in notes/by-service, e.g. "RDS & Aurora" opens rds-and-aurora.md. Opens in Obsidian. */
   notes?: string;
   /** Extra search words (old names, other spellings). Names and variant short names are searched anyway. */
   aliases?: string[];

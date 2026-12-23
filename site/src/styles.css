@@ -238,3 +238,7 @@ abbr.term:hover { text-decoration-color: var(--blue); color: var(--blue-ink); }
 .cmp-name { display: inline-flex; align-items: center; gap: 6px; border: none; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--blue); cursor: pointer; text-align: left; }
 .cmp-name:hover { text-decoration: underline; }
 .cmp .vt-name { width: 26%; }
+
+/* Hovering a line for half a second greys out the other lines. */
+.react-flow__edge { transition: opacity 0.15s; }
+.react-flow__edge.dimmed { opacity: 0.12; }

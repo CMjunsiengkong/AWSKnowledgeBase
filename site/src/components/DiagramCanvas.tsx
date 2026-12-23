@@ -10,7 +10,7 @@ import {
   type NodeProps,
 } from '@xyflow/react';
 import type { DNode, Diagram } from '../types';
-import { Icon, SideHandles, pickSides } from './common';
+import { Icon, PAN_BUTTONS, SideHandles, noContextMenu, pickSides, useEdgeFocus } from './common';
 
 const ICON_W = 150;
 const ICON_H = 96;
@@ -117,11 +117,16 @@ export function DiagramCanvas({ diagram, interactive }: { diagram: Diagram; inte
     });
   }, [diagram]);
 
+  const focus = useEdgeFocus();
+
   return (
     <ReactFlow
       id={`d-${diagram.id}-${interactive ? 'full' : 'thumb'}`}
       nodes={nodes}
-      edges={edges}
+      edges={interactive ? focus.mark(edges) : edges}
+      onEdgeMouseEnter={interactive ? focus.onEdgeMouseEnter : undefined}
+      onEdgeMouseLeave={interactive ? focus.onEdgeMouseLeave : undefined}
+      onContextMenu={interactive ? noContextMenu : undefined}
       nodeTypes={nodeTypes}
       fitView
       fitViewOptions={{ padding: interactive ? 0.08 : 0.04, maxZoom: interactive ? 1.1 : 1 }}
@@ -129,7 +134,7 @@ export function DiagramCanvas({ diagram, interactive }: { diagram: Diagram; inte
       maxZoom={3}
       nodesConnectable={false}
       elevateNodesOnSelect={false}
-      panOnDrag={interactive}
+      panOnDrag={interactive ? PAN_BUTTONS : false}
       zoomOnScroll={interactive}
       zoomOnPinch={interactive}
       zoomOnDoubleClick={interactive}

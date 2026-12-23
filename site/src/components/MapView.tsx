@@ -14,7 +14,7 @@ import {
 import { JOBS, SERVICES, SERVICE_BY_ID } from '../data';
 import { layoutMap, type BoxSpec, type Placed } from '../mapLayout';
 import type { LinkKind, Service } from '../types';
-import { Icon, SideHandles, pickSides } from './common';
+import { Icon, PAN_BUTTONS, SideHandles, noContextMenu, pickSides, useEdgeFocus } from './common';
 import { useSelect } from './SelectContext';
 
 type ServiceData = { service: Service; selected: boolean; dim: boolean };
@@ -166,11 +166,19 @@ export function MapView({ selectedId }: { selectedId: string | null }) {
     [links, rectById],
   );
 
+  const focus = useEdgeFocus();
+  // A new pick draws new lines: drop any greyed-out state from the old ones.
+  useEffect(() => focus.reset(), [links, focus.reset]);
+
   return (
     <ReactFlow
       id="map"
       nodes={nodes}
-      edges={edges}
+      edges={focus.mark(edges)}
+      onEdgeMouseEnter={focus.onEdgeMouseEnter}
+      onEdgeMouseLeave={focus.onEdgeMouseLeave}
+      panOnDrag={PAN_BUTTONS}
+      onContextMenu={noContextMenu}
       nodeTypes={nodeTypes}
       onNodeClick={(_, n) => { if (n.type === 'service') select(n.id); }}
       onPaneClick={() => select(null)}
