@@ -6,15 +6,17 @@ import { useSelect } from './SelectContext';
 import { T } from './Term';
 
 // Link by full file path: Obsidian opens it in whichever registered vault holds it.
-// Default: the notes folder next to site/, worked out from where index.html is opened
-// (file:///.../AWSKnowledgeBase/site/index.html). Override at build time with
+// Default: notes/by-service next to site/, worked out from where index.html is opened
+// (file:///.../aws-knowledge-base/site/index.html). Override at build time with
 // VITE_NOTES_DIR in site/.env.local (git-ignored). No path is stored in the code.
 const NOTES_DIR: string =
   import.meta.env.VITE_NOTES_DIR ||
   (location.protocol === 'file:'
-    ? decodeURIComponent(location.pathname).replace(/\/site\/[^/]*$/, '') + '/SAA-C03 Notes - By Service'
+    ? decodeURIComponent(location.pathname).replace(/\/site\/[^/]*$/, '') + '/notes/by-service'
     : '');
-const notesUrl = (note: string) => `obsidian://open?path=${encodeURIComponent(`${NOTES_DIR}/${note}.md`)}`;
+// Note files are kebab-case: 'RDS & Aurora' -> rds-and-aurora.md
+const noteFile = (note: string) => note.replace(/&/g, 'and').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
+const notesUrl = (note: string) => `obsidian://open?path=${encodeURIComponent(`${NOTES_DIR}/${noteFile(note)}.md`)}`;
 
 export function SidePanel({ serviceId, focusVariant, onOpenDiagram }: { serviceId: string; focusVariant?: string; onOpenDiagram: (id: string) => void }) {
   const select = useSelect();
